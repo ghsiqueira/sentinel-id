@@ -24,13 +24,22 @@ var config = &PasswordConfig{
 	keyLen:  32,
 }
 
+// Cada cálculo usa 64 MB; sem limite, vários logins juntos esgotariam a memória.
+var slots = make(chan struct{}, 3)
+
+func idKey(password string, salt []byte, time, memory uint32, threads uint8, keyLen uint32) []byte {
+	slots <- struct{}{}
+	defer func() { <-slots }()
+	return argon2.IDKey([]byte(password), salt, time, memory, threads, keyLen)
+}
+
 func HashPassword(password string) (string, error) {
 	salt := make([]byte, 16)
 	if _, err := rand.Read(salt); err != nil {
 		return "", err
 	}
 
-	hash := argon2.IDKey([]byte(password), salt, config.time, config.memory, config.threads, config.keyLen)
+	hash := idKey(password, salt, config.time, config.memory, config.threads, config.keyLen)
 
 	b64Salt := base64.RawStdEncoding.EncodeToString(salt)
 	b64Hash := base64.RawStdEncoding.EncodeToString(hash)
@@ -63,7 +72,7 @@ func VerifyPassword(password, encodedHash string) (bool, error) {
 		return false, err
 	}
 
-	hashToCompare := argon2.IDKey([]byte(password), salt, time, memory, threads, uint32(len(decodedHash)))
+	hashToCompare := idKey(password, salt, time, memory, threads, uint32(len(decodedHash)))
 
 	if subtle.ConstantTimeCompare(hashToCompare, decodedHash) == 1 {
 		return true, nil

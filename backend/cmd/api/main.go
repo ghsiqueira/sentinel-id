@@ -42,7 +42,7 @@ func run() error {
 	if err := database.Migrate(ctx, db); err != nil {
 		return err
 	}
-	rdb, err := database.ConnectRedis(ctx, cfg.RedisAddr)
+	rdb, err := database.ConnectRedis(ctx, cfg.RedisURL)
 	if err != nil {
 		return err
 	}

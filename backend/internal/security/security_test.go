@@ -2,7 +2,6 @@ package security
 
 import (
 	"encoding/base32"
-	"path/filepath"
 	"testing"
 	"time"
 
@@ -60,14 +59,15 @@ func TestBoxPrendeOSegredoAoContexto(t *testing.T) {
 }
 
 func TestTiposDeTokenNaoSeMisturam(t *testing.T) {
-	path := filepath.Join(t.TempDir(), "key.pem")
-	key, err := LoadOrCreateKey(path)
+	key, err := SigningKey("segredo")
 	if err != nil {
 		t.Fatal(err)
 	}
-	again, err := LoadOrCreateKey(path)
-	if err != nil || !again.Equal(key) {
-		t.Fatalf("a chave não sobreviveu ao reinício: %v", err)
+	if again, _ := SigningKey("segredo"); !again.Equal(key) {
+		t.Fatal("a chave não sobreviveu ao reinício")
+	}
+	if other, _ := SigningKey("outro"); other.Equal(key) {
+		t.Fatal("segredos diferentes geraram a mesma chave")
 	}
 	tokens, err := NewTokens("segredo", "https://id.test", key)
 	if err != nil {

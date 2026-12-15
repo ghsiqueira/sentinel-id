@@ -1,0 +1,34 @@
+# Blueprint do Render (plano gratuito). O Postgres fica no Neon.
+services:
+  - type: web
+    name: sentinel-id
+    runtime: docker
+    plan: free
+    region: virginia
+    healthCheckPath: /healthz
+    autoDeployTrigger: checksPass
+    envVars:
+      - key: DATABASE_URL # endereço de conexão copiado do Neon
+        sync: false
+      - key: BREVO_API_KEY
+        sync: false
+      - key: MAIL_FROM
+        sync: false
+      # Trocar este valor encerra os logins e invalida os autenticadores TOTP.
+      - key: JWT_SECRET
+        generateValue: true
+      - key: REDIS_URL
+        fromService: { type: keyvalue, name: sentinel-redis, property: connectionString }
+      # Preenchido pela Cloudflare, que fica na frente do Render; o cliente não consegue forjar.
+      - key: CLIENT_IP_HEADER
+        value: CF-Connecting-IP
+      # O plano gratuito tem 512 MB.
+      - key: GOMEMLIMIT
+        value: 400MiB
+
+  - type: keyvalue
+    name: sentinel-redis
+    plan: free
+    region: virginia
+    ipAllowList: [] # só a rede interna
+    maxmemoryPolicy: noeviction # guarda os limites de tentativas

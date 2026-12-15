@@ -4,14 +4,13 @@ package security
 import (
 	"crypto/ecdsa"
 	"crypto/elliptic"
+	"crypto/hkdf"
 	"crypto/rand"
 	"crypto/sha256"
 	"crypto/x509"
 	"encoding/base64"
-	"encoding/pem"
 	"errors"
-	"fmt"
-	"os"
+	"math/big"
 	"time"
 
 	"github.com/golang-jwt/jwt/v5"
@@ -163,38 +162,16 @@ func (t *Tokens) JWKS() map[string]any {
 	}}}
 }
 
-// LoadOrCreateKey lê a chave ES256 do arquivo, criando-a na primeira execução.
-// Sem arquivo, a chave vale só enquanto o processo viver.
-func LoadOrCreateKey(path string) (*ecdsa.PrivateKey, error) {
-	if path != "" {
-		raw, err := os.ReadFile(path)
-		if err == nil {
-			block, _ := pem.Decode(raw)
-			if block == nil {
-				return nil, fmt.Errorf("%s não contém um PEM válido", path)
-			}
-			parsed, err := x509.ParsePKCS8PrivateKey(block.Bytes)
-			if err != nil {
-				return nil, err
-			}
-			key, ok := parsed.(*ecdsa.PrivateKey)
-			if !ok || key.Curve != elliptic.P256() {
-				return nil, fmt.Errorf("%s precisa conter uma chave EC P-256", path)
-			}
-			return key, nil
-		}
-		if !errors.Is(err, os.ErrNotExist) {
-			return nil, err
-		}
-	}
-
-	key, err := ecdsa.GenerateKey(elliptic.P256(), rand.Reader)
-	if err != nil || path == "" {
-		return key, err
-	}
-	der, err := x509.MarshalPKCS8PrivateKey(key)
+// SigningKey deriva do segredo mestre a chave ES256 dos ID tokens, para que ela
+// sobreviva a reinícios sem precisar de disco.
+func SigningKey(masterSecret string) (*ecdsa.PrivateKey, error) {
+	// 48 bytes reduzidos a [1, n-1] deixam o viés desprezível (FIPS 186-5, A.2.1).
+	raw, err := hkdf.Key(sha256.New, []byte(masterSecret), nil, "sentinel-id/oidc-signing-key", 48)
 	if err != nil {
 		return nil, err
 	}
-	return key, os.WriteFile(path, pem.EncodeToMemory(&pem.Block{Type: "PRIVATE KEY", Bytes: der}), 0o600)
+	curve, one := elliptic.P256(), big.NewInt(1)
+	d := new(big.Int).SetBytes(raw)
+	d.Mod(d, new(big.Int).Sub(curve.Params().N, one)).Add(d, one)
+	return ecdsa.ParseRawPrivateKey(curve, d.FillBytes(make([]byte, 32)))
 }

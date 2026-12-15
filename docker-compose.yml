@@ -15,7 +15,6 @@ services:
       test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U $$POSTGRES_USER -d $$POSTGRES_DB"]
       interval: 3s
       retries: 20
-    networks: [sentinel-network]
 
   redis:
     image: redis:7-alpine
@@ -27,13 +26,13 @@ services:
       test: ["CMD", "redis-cli", "ping"]
       interval: 3s
       retries: 20
-    networks: [sentinel-network]
 
   api:
-    build: ./backend
+    build: .
     container_name: sentinel_api
     restart: unless-stopped
     ports:
+      - "3000:8080"
       - "${PORT:-8080}:8080"
     depends_on:
       postgres: { condition: service_healthy }
@@ -47,39 +46,13 @@ services:
       REDIS_HOST: redis
       JWT_SECRET: ${JWT_SECRET}
       ISSUER_URL: ${ISSUER_URL:-http://localhost:3000}
-      GIN_MODE: release
       GEOIP_ENABLED: ${GEOIP_ENABLED:-true}
-      OIDC_PRIVATE_KEY_FILE: /keys/oidc.pem
       BREVO_API_KEY: ${BREVO_API_KEY:-}
       MAIL_FROM: ${MAIL_FROM:-}
-      # Só o nginx pode informar o IP do cliente (o IP dele é fixo, abaixo).
-      TRUSTED_PROXIES: 172.30.77.10
-    volumes:
-      - oidc_keys:/keys
     healthcheck:
       test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8080/healthz"]
       interval: 5s
       retries: 20
-    networks: [sentinel-network]
-
-  web:
-    build: ./frontend
-    container_name: sentinel_web
-    restart: unless-stopped
-    ports:
-      - "3000:80"
-    depends_on:
-      api: { condition: service_healthy }
-    networks:
-      sentinel-network:
-        ipv4_address: 172.30.77.10
 
 volumes:
   postgres_data:
-  oidc_keys:
-
-networks:
-  sentinel-network:
-    ipam:
-      config:
-        - subnet: 172.30.77.0/24
