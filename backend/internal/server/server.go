@@ -5,6 +5,7 @@ import (
 	"net/http"
 	"sentinel-id/internal/config"
 	"sentinel-id/internal/controllers"
+	"sentinel-id/internal/mail"
 	"sentinel-id/internal/middlewares"
 	"sentinel-id/internal/ratelimit"
 	"sentinel-id/internal/repositories"
@@ -37,6 +38,7 @@ func New(cfg config.Config, db *pgxpool.Pool, rdb *redis.Client) (*gin.Engine, e
 	repo := repositories.New(db)
 	c := &controllers.Controller{Issuer: cfg.IssuerURL, Service: &services.Service{
 		Repo: repo, Tokens: tokens, Box: box, Limiter: &ratelimit.Limiter{RDB: rdb}, GeoIP: cfg.GeoIPEnabled,
+		Mailer: &mail.Mailer{URL: cfg.BrevoURL, APIKey: cfg.BrevoAPIKey, From: cfg.MailFrom}, WebURL: cfg.IssuerURL,
 	}}
 
 	r := gin.New()
@@ -75,6 +77,8 @@ func New(cfg config.Config, db *pgxpool.Pool, rdb *redis.Client) (*gin.Engine, e
 	auth.POST("/mfa/verify", c.VerifyMFA)
 	auth.POST("/refresh", c.Refresh)
 	auth.POST("/logout", c.Logout)
+	auth.POST("/password/forgot", c.ForgotPassword)
+	auth.POST("/password/reset", c.ResetPassword)
 	auth.POST("/qr/init", c.StartQR)
 	auth.POST("/prompt/init", c.StartPrompt)
 	auth.POST("/passwordless/poll", c.Poll)

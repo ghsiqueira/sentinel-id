@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Redefinir sua senha</title>
+</head>
+<body style="margin:0;padding:0;background:#e2e8f0">
+<div style="display:none;max-height:0;overflow:hidden">Crie uma senha nova. O link vale por 30 minutos.</div>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#e2e8f0">
+<tr><td align="center" style="padding:32px 16px">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:480px;background:#ffffff;border-radius:16px;overflow:hidden;font-family:'Segoe UI',Roboto,Helvetica,Arial,sans-serif">
+<tr><td align="center" style="background:#0f172a;padding:32px 24px">
+<table role="presentation" cellpadding="0" cellspacing="0"><tr>
+<td align="center" width="44" height="44" style="background:#2563eb;border-radius:12px;color:#ffffff;font-size:24px;font-weight:700;line-height:44px">S</td>
+<td style="padding-left:12px;color:#ffffff;font-size:22px;font-weight:700">Sentinel <span style="color:#60a5fa">ID</span></td>
+</tr></table>
+</td></tr>
+<tr><td style="padding:32px 32px 8px;color:#334155;font-size:16px;line-height:24px">
+<h1 style="margin:0 0 16px;color:#0f172a;font-size:24px;line-height:32px">Vamos criar uma senha nova</h1>
+<p style="margin:0 0 8px">Oi, {{.Name}}!</p>
+<p style="margin:0">Recebemos um pedido para redefinir a senha da sua conta. É só clicar no botão:</p>
+</td></tr>
+<tr><td align="center" style="padding:24px 32px">
+<table role="presentation" cellpadding="0" cellspacing="0"><tr><td style="background:#2563eb;border-radius:10px">
+<a href="{{.Link}}" style="display:inline-block;padding:14px 36px;color:#ffffff;font-size:16px;font-weight:600;text-decoration:none">Criar nova senha</a>
+</td></tr></table>
+</td></tr>
+<tr><td style="padding:0 32px 24px">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr>
+<td style="background:#eff6ff;border-left:4px solid #2563eb;border-radius:8px;padding:14px 16px;color:#1e3a8a;font-size:14px;line-height:21px">O link vale por <strong>30 minutos</strong> e funciona uma vez só. Ao trocar a senha, todos os seus dispositivos serão desconectados.</td>
+</tr></table>
+</td></tr>
+<tr><td style="padding:0 32px 28px;color:#64748b;font-size:13px;line-height:20px">
+O botão não abriu? Copie este endereço no navegador:<br>
+<a href="{{.Link}}" style="color:#2563eb;word-break:break-all">{{.Link}}</a>
+</td></tr>
+<tr><td align="center" style="border-top:1px solid #e2e8f0;padding:20px 32px;color:#64748b;font-size:13px;line-height:20px">
+<strong style="color:#334155">Não foi você?</strong> Ignore este e-mail: sua senha continua a mesma.
+</td></tr>
+</table>
+</td></tr>
+</table>
+</body>
+</html>

@@ -20,6 +20,9 @@ type Config struct {
 	OIDCKeyFile    string
 	TrustedProxies []string
 	GeoIPEnabled   bool
+	BrevoURL       string
+	BrevoAPIKey    string
+	MailFrom       string
 }
 
 func env(key, fallback string) string {
@@ -42,6 +45,9 @@ func Load() (Config, error) {
 		IssuerURL:    strings.TrimRight(env("ISSUER_URL", "http://localhost:3000"), "/"),
 		OIDCKeyFile:  env("OIDC_PRIVATE_KEY_FILE", ""),
 		GeoIPEnabled: env("GEOIP_ENABLED", "true") == "true",
+		BrevoURL:     env("BREVO_URL", "https://api.brevo.com/v3/smtp/email"),
+		BrevoAPIKey:  env("BREVO_API_KEY", ""),
+		MailFrom:     env("MAIL_FROM", ""),
 	}
 
 	if host := env("DB_HOST", ""); host != "" {
@@ -67,6 +73,9 @@ func Load() (Config, error) {
 	}
 	if cfg.JWTSecret == "" {
 		return cfg, errors.New("JWT_SECRET é obrigatório")
+	}
+	if cfg.BrevoAPIKey != "" && cfg.MailFrom == "" {
+		return cfg, errors.New("MAIL_FROM é obrigatório quando BREVO_API_KEY está definida")
 	}
 	if len(cfg.JWTSecret) < 32 {
 		log.Println("AVISO: JWT_SECRET tem menos de 32 caracteres; use um valor aleatório maior")

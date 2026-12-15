@@ -11,7 +11,7 @@ Provedor de identidade com login sem senha: o celular assina a aprovação de ca
 ## O que faz
 
 - **Login sem senha**, por QR Code ou aviso no celular, confirmado com biometria e assinado com Ed25519.
-- **Senha + TOTP**, com códigos de recuperação.
+- **Senha + TOTP**, com códigos de recuperação, e nova senha por link no e-mail (via Brevo).
 - **Sessões revogáveis na hora**, uma a uma ou todas de uma vez (*kill switch*).
 - **Provedor OpenID Connect**: authorization code com PKCE, ID tokens ES256, discovery e JWKS.
 - **Histórico de segurança** de tudo o que acontece na conta.
@@ -95,13 +95,14 @@ Os testes de integração do backend rodam quando `TEST_DATABASE_URL` e `TEST_RE
 - **Aprovar exige a chave do celular.** Ter uma sessão aberta não basta, e trocar o celular pede a senha.
 - **O QR não carrega o segredo que recebe a sessão**: fotografá-lo não serve para entrar.
 - **Tentativas limitadas** por IP e conta, no Redis. O IP só é aceito do proxy conhecido.
-- **O login não revela** se um e-mail tem conta.
+- **O login e a recuperação de senha não revelam** se um e-mail tem conta.
+- **O link de recuperação** vale 30 minutos e um único uso, fica no banco só em hash, e usá-lo encerra todas as sessões. O segundo fator continua valendo.
 
 ### Limitações conhecidas
 
 - O navegador guarda os tokens em `localStorage`, protegido por uma CSP restrita. Cookies `HttpOnly` seriam mais fortes contra XSS.
 - A chave do celular fica no armazenamento seguro do sistema, mas é usada pelo app; não é uma chave presa ao hardware.
 - O app consulta os pedidos a cada 3 s enquanto está aberto; não há notificação push.
-- Não há confirmação de e-mail nem recuperação de senha.
+- Não há confirmação de e-mail no cadastro.
 - O cadastro informa quando o e-mail ou CPF já existe.
 - TOTP depende do relógio do servidor. No Docker Desktop ele pode atrasar depois que o computador dorme; reiniciar o Docker resolve.

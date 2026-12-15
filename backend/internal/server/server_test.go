@@ -32,8 +32,9 @@ const password = "Senha@123"
 
 type env struct {
 	*testing.T
-	h  http.Handler
-	db *pgxpool.Pool
+	h     http.Handler
+	db    *pgxpool.Pool
+	mails chan body
 }
 
 type body = map[string]any
@@ -80,11 +81,21 @@ func setup(t *testing.T) *env {
 	t.Cleanup(func() { rdb.Close() })
 	clearLimits(t, rdb)
 
-	h, err := New(config.Config{JWTSecret: "segredo-de-teste", IssuerURL: "https://id.test"}, db, rdb)
+	mails := make(chan body, 10)
+	brevo := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		var m body
+		json.NewDecoder(r.Body).Decode(&m)
+		mails <- m
+		w.WriteHeader(http.StatusCreated)
+	}))
+	t.Cleanup(brevo.Close)
+
+	h, err := New(config.Config{JWTSecret: "segredo-de-teste", IssuerURL: "https://id.test",
+		BrevoURL: brevo.URL, BrevoAPIKey: "teste", MailFrom: "id@test.com"}, db, rdb)
 	if err != nil {
 		t.Fatal(err)
 	}
-	return &env{t, h, db}
+	return &env{t, h, db, mails}
 }
 
 func clearLimits(t *testing.T, rdb *redis.Client) {
@@ -448,7 +459,7 @@ func TestMigraBancoAntigo(t *testing.T) {
 	e := setup(t)
 	ctx := context.Background()
 	_, err := e.db.Exec(ctx, `
-		DROP TABLE authorization_codes, applications, recovery_codes, login_requests, trusted_devices, sessions, audit_logs, users, schema_migrations;
+		DROP TABLE password_resets, authorization_codes, applications, recovery_codes, login_requests, trusted_devices, sessions, audit_logs, users, schema_migrations;
 		CREATE TABLE users (id UUID PRIMARY KEY DEFAULT gen_random_uuid(), full_name VARCHAR(255) NOT NULL, email VARCHAR(255) UNIQUE NOT NULL,
 			cpf VARCHAR(14) UNIQUE NOT NULL, password_hash VARCHAR(255) NOT NULL, mfa_enabled BOOLEAN DEFAULT FALSE, role VARCHAR(50) DEFAULT 'user',
 			trusted_device_id VARCHAR(255), created_at TIMESTAMPTZ DEFAULT NOW(), updated_at TIMESTAMPTZ DEFAULT NOW());

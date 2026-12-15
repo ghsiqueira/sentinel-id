@@ -2,6 +2,8 @@ import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import Login from './pages/Login';
 import LoginQR from './pages/LoginQR';
 import Register from './pages/Register';
+import ForgotPassword from './pages/ForgotPassword';
+import ResetPassword from './pages/ResetPassword';
 import Dashboard from './pages/Dashboard';
 import AuditLogs from './pages/AuditLogs';
 import Security from './pages/Security';
@@ -17,6 +19,8 @@ export default function App() {
         <Route path="/login" element={<Login />} />
         <Route path="/qr-login" element={<LoginQR />} />
         <Route path="/register" element={<Register />} />
+        <Route path="/forgot-password" element={<ForgotPassword />} />
+        <Route path="/reset-password" element={<ResetPassword />} />
         <Route element={<RequireAuth />}>
           <Route path="/oauth/authorize" element={<Authorize />} />
           <Route element={<Layout />}>
