@@ -45,9 +45,13 @@ func Connect(ctx context.Context, url string) (*pgxpool.Pool, error) {
 	return db, nil
 }
 
-func ConnectRedis(ctx context.Context, addr string) (*redis.Client, error) {
-	rdb := redis.NewClient(&redis.Options{Addr: addr})
-	err := retry(ctx, "redis", func(ctx context.Context) error { return rdb.Ping(ctx).Err() })
+func ConnectRedis(ctx context.Context, url string) (*redis.Client, error) {
+	opts, err := redis.ParseURL(url)
+	if err != nil {
+		return nil, err
+	}
+	rdb := redis.NewClient(opts)
+	err = retry(ctx, "redis", func(ctx context.Context) error { return rdb.Ping(ctx).Err() })
 	if err != nil {
 		rdb.Close()
 		return nil, err

@@ -23,7 +23,7 @@ import (
 )
 
 func New(cfg config.Config, db *pgxpool.Pool, rdb *redis.Client) (*gin.Engine, error) {
-	key, err := security.LoadOrCreateKey(cfg.OIDCKeyFile)
+	key, err := security.SigningKey(cfg.JWTSecret)
 	if err != nil {
 		return nil, err
 	}
@@ -43,8 +43,9 @@ func New(cfg config.Config, db *pgxpool.Pool, rdb *redis.Client) (*gin.Engine, e
 
 	r := gin.New()
 	r.Use(gin.Logger(), gin.Recovery())
-	// Sem proxies confiáveis, X-Forwarded-For é ignorado e não dá para forjar o IP.
-	if err := r.SetTrustedProxies(cfg.TrustedProxies); err != nil {
+	// X-Forwarded-For é sempre ignorado: o cliente consegue forjá-lo.
+	r.TrustedPlatform = cfg.ClientIPHeader
+	if err := r.SetTrustedProxies(nil); err != nil {
 		return nil, err
 	}
 	r.Use(func(ctx *gin.Context) {
@@ -110,5 +111,8 @@ func New(cfg config.Config, db *pgxpool.Pool, rdb *redis.Client) (*gin.Engine, e
 	api.POST("/oauth/token", c.Token)
 	api.GET("/oauth/userinfo", c.UserInfo)
 
+	if cfg.WebDir != "" {
+		r.NoRoute(web(cfg.WebDir))
+	}
 	return r, nil
 }

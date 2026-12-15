@@ -13,12 +13,12 @@ import (
 
 type Config struct {
 	DatabaseURL    string
-	RedisAddr      string
+	RedisURL       string
 	JWTSecret      string
 	Port           string
 	IssuerURL      string
-	OIDCKeyFile    string
-	TrustedProxies []string
+	WebDir         string
+	ClientIPHeader string
 	GeoIPEnabled   bool
 	BrevoURL       string
 	BrevoAPIKey    string
@@ -32,6 +32,20 @@ func env(key, fallback string) string {
 	return fallback
 }
 
+// databaseURL troca o channel_binding do Neon, que o pgx não conhece, pela verificação
+// do certificado: as duas opções impedem que alguém se passe pelo banco.
+func databaseURL(raw string) string {
+	u, err := url.Parse(raw)
+	if err != nil || !u.Query().Has("channel_binding") {
+		return raw
+	}
+	q := u.Query()
+	q.Del("channel_binding")
+	q.Set("sslmode", "verify-full")
+	u.RawQuery = q.Encode()
+	return u.String()
+}
+
 func Load() (Config, error) {
 	// Variáveis já definidas no ambiente têm prioridade sobre os arquivos.
 	for _, file := range []string{".env", "../.env"} {
@@ -39,15 +53,17 @@ func Load() (Config, error) {
 	}
 
 	cfg := Config{
-		RedisAddr:    net.JoinHostPort(env("REDIS_HOST", "localhost"), env("REDIS_PORT", "6379")),
-		JWTSecret:    env("JWT_SECRET", ""),
-		Port:         env("PORT", "8080"),
-		IssuerURL:    strings.TrimRight(env("ISSUER_URL", "http://localhost:3000"), "/"),
-		OIDCKeyFile:  env("OIDC_PRIVATE_KEY_FILE", ""),
-		GeoIPEnabled: env("GEOIP_ENABLED", "true") == "true",
-		BrevoURL:     env("BREVO_URL", "https://api.brevo.com/v3/smtp/email"),
-		BrevoAPIKey:  env("BREVO_API_KEY", ""),
-		MailFrom:     env("MAIL_FROM", ""),
+		RedisURL:  env("REDIS_URL", "redis://"+net.JoinHostPort(env("REDIS_HOST", "localhost"), env("REDIS_PORT", "6379"))),
+		JWTSecret: env("JWT_SECRET", ""),
+		Port:      env("PORT", "8080"),
+		IssuerURL: strings.TrimRight(env("ISSUER_URL", env("RENDER_EXTERNAL_URL", "http://localhost:3000")), "/"),
+		WebDir:    env("WEB_DIR", ""),
+		// Só defina atrás de um proxy que sempre sobrescreve este cabeçalho.
+		ClientIPHeader: env("CLIENT_IP_HEADER", ""),
+		GeoIPEnabled:   env("GEOIP_ENABLED", "true") == "true",
+		BrevoURL:       env("BREVO_URL", "https://api.brevo.com/v3/smtp/email"),
+		BrevoAPIKey:    env("BREVO_API_KEY", ""),
+		MailFrom:       env("MAIL_FROM", ""),
 	}
 
 	if host := env("DB_HOST", ""); host != "" {
@@ -59,13 +75,7 @@ func Load() (Config, error) {
 			RawQuery: "sslmode=" + env("DB_SSLMODE", "disable"),
 		}).String()
 	} else {
-		cfg.DatabaseURL = env("DATABASE_URL", "")
-	}
-
-	for p := range strings.SplitSeq(env("TRUSTED_PROXIES", ""), ",") {
-		if p = strings.TrimSpace(p); p != "" {
-			cfg.TrustedProxies = append(cfg.TrustedProxies, p)
-		}
+		cfg.DatabaseURL = databaseURL(env("DATABASE_URL", ""))
 	}
 
 	if cfg.DatabaseURL == "" {

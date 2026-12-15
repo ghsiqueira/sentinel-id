@@ -21,7 +21,7 @@ Provedor de identidade com login sem senha: o celular assina a aprovação de ca
 | Parte | Tecnologia |
 |---|---|
 | [`backend/`](backend) | Go, Gin, PostgreSQL, Redis |
-| [`frontend/`](frontend) | React, TypeScript, Tailwind, servido por nginx |
+| [`frontend/`](frontend) | React, TypeScript, Tailwind, servido pela própria API |
 | [`sentinel_guard/`](sentinel_guard) | Flutter (Android e iOS) |
 
 ```mermaid
@@ -51,7 +51,7 @@ docker compose up -d --build
 - Aplicação: http://localhost:3000
 - Documentação da API: http://localhost:3000/swagger/index.html
 
-As migrations rodam sozinhas quando a API sobe. Se a porta 8080 estiver ocupada, mude `PORT` no `.env`.
+As migrations rodam sozinhas quando a API sobe. Se a porta 8080 estiver ocupada, mude `PORT` no `.env`. O site e a API são o mesmo serviço.
 
 ### App no celular
 
@@ -63,6 +63,16 @@ flutter run --dart-define=API_URL=http://192.168.0.10:8080/api
 ```
 
 Sem `API_URL`, o app usa o endereço do emulador Android (`10.0.2.2:8080`). Versões *release* para Android só aceitam HTTPS.
+
+### Colocar online de graça
+
+O [`render.yaml`](render.yaml) descreve o serviço no Render; o Postgres fica no Neon.
+
+1. No Neon, crie um projeto em *AWS US East (N. Virginia)* e copie o endereço de conexão.
+2. No Render, escolha **New > Blueprint**, aponte para este repositório e preencha `DATABASE_URL`, `BREVO_API_KEY` e `MAIL_FROM`.
+3. Compile o app com o endereço que o Render der: `flutter build apk --release --dart-define=API_URL=https://SEU-SERVICO.onrender.com/api`.
+
+No plano gratuito, o serviço dorme após 15 minutos sem uso e leva cerca de 1 minuto para acordar.
 
 ### Desenvolvimento
 
@@ -94,7 +104,7 @@ Os testes de integração do backend rodam quando `TEST_DATABASE_URL` e `TEST_RE
 - **Refresh token de uso único.** Se um já trocado reaparece, a sessão é derrubada.
 - **Aprovar exige a chave do celular.** Ter uma sessão aberta não basta, e trocar o celular pede a senha.
 - **O QR não carrega o segredo que recebe a sessão**: fotografá-lo não serve para entrar.
-- **Tentativas limitadas** por IP e conta, no Redis. O IP só é aceito do proxy conhecido.
+- **Tentativas limitadas** por IP e conta, no Redis. `X-Forwarded-For` é ignorado; atrás de um proxy, `CLIENT_IP_HEADER` diz qual cabeçalho ele garante.
 - **O login e a recuperação de senha não revelam** se um e-mail tem conta.
 - **O link de recuperação** vale 30 minutos e um único uso, fica no banco só em hash, e usá-lo encerra todas as sessões. O segundo fator continua valendo.
 

@@ -35,3 +35,4 @@ tmp/
 # Node/Frontend 
 node_modules/
 build/
+.neon

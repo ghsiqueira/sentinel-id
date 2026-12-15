@@ -8,7 +8,7 @@ export default defineConfig({
   plugins: [react(), tailwindcss()],
   server: {
     port: 3000,
-    // Mesmas rotas que o nginx encaminha em produção.
+    // Em produção, a própria API entrega o site.
     proxy: { '/api': api, '/.well-known': api, '/swagger': api },
   },
 })

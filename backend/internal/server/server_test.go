@@ -74,7 +74,7 @@ func setup(t *testing.T) *env {
 			t.Fatal(err)
 		}
 	}
-	rdb, err := database.ConnectRedis(ctx, redisAddr)
+	rdb, err := database.ConnectRedis(ctx, "redis://"+redisAddr)
 	if err != nil {
 		t.Fatal(err)
 	}
