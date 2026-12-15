@@ -4,39 +4,25 @@ import (
 	"context"
 	"sentinel-id/internal/models"
 
+	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
-type AuditRepository struct {
-	DB *pgxpool.Pool
-}
+type AuditRepository struct{ DB *pgxpool.Pool }
 
-func NewAuditRepository(db *pgxpool.Pool) *AuditRepository {
-	return &AuditRepository{DB: db}
-}
-
-func (r *AuditRepository) Create(log models.AuditLog) error {
-	query := `INSERT INTO audit_logs (id, user_id, action, ip_address, user_agent, details, created_at) VALUES ($1, $2, $3, $4, $5, $6, $7)`
-	_, err := r.DB.Exec(context.Background(), query, log.ID, log.UserID, log.Action, log.IPAddress, log.UserAgent, log.Details, log.CreatedAt)
+func (r *AuditRepository) Create(ctx context.Context, l models.AuditLog) error {
+	_, err := r.DB.Exec(ctx, `INSERT INTO audit_logs (id, user_id, action, ip_address, user_agent, details)
+		VALUES ($1, $2, $3, $4, $5, $6)`, l.ID, l.UserID, l.Action, l.IPAddress, l.UserAgent, l.Details)
 	return err
 }
 
-func (r *AuditRepository) ListByUser(userID string) ([]models.AuditLog, error) {
-	query := `SELECT id, user_id, action, ip_address, user_agent, details, created_at FROM audit_logs WHERE user_id = $1 ORDER BY created_at DESC LIMIT 50`
-
-	rows, err := r.DB.Query(context.Background(), query, userID)
+func (r *AuditRepository) ListByUser(ctx context.Context, userID uuid.UUID) ([]models.AuditLog, error) {
+	rows, err := r.DB.Query(ctx, `SELECT id, user_id, action, COALESCE(ip_address, ''), COALESCE(user_agent, ''),
+		COALESCE(details::text, '{}'), created_at
+		FROM audit_logs WHERE user_id = $1 ORDER BY created_at DESC LIMIT 50`, userID)
 	if err != nil {
 		return nil, err
 	}
-	defer rows.Close()
-
-	var logs []models.AuditLog
-	for rows.Next() {
-		var l models.AuditLog
-		if err := rows.Scan(&l.ID, &l.UserID, &l.Action, &l.IPAddress, &l.UserAgent, &l.Details, &l.CreatedAt); err != nil {
-			continue
-		}
-		logs = append(logs, l)
-	}
-	return logs, nil
+	return pgx.CollectRows(rows, pgx.RowToStructByPos[models.AuditLog])
 }

@@ -1,8 +1,8 @@
-package utils
+package security
 
 import (
-	"bytes"
 	"crypto/rand"
+	"crypto/subtle"
 	"encoding/base64"
 	"fmt"
 	"strings"
@@ -65,7 +65,7 @@ func VerifyPassword(password, encodedHash string) (bool, error) {
 
 	hashToCompare := argon2.IDKey([]byte(password), salt, time, memory, threads, uint32(len(decodedHash)))
 
-	if bytes.Equal(hashToCompare, decodedHash) {
+	if subtle.ConstantTimeCompare(hashToCompare, decodedHash) == 1 {
 		return true, nil
 	}
 

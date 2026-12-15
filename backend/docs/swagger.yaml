@@ -1,5 +1,119 @@
 basePath: /api
 definitions:
+  controllers.ApproveInput:
+    properties:
+      signature:
+        description: Ed25519 em base64
+        type: string
+    required:
+    - signature
+    type: object
+  controllers.AuthorizeDecision:
+    properties:
+      approved:
+        type: boolean
+      client_id:
+        type: string
+      code_challenge:
+        type: string
+      code_challenge_method:
+        type: string
+      nonce:
+        type: string
+      redirect_uri:
+        type: string
+      response_type:
+        type: string
+      scope:
+        type: string
+      state:
+        type: string
+    type: object
+  controllers.CodeInput:
+    properties:
+      code:
+        maxLength: 32
+        type: string
+    required:
+    - code
+    type: object
+  controllers.DisableMFAInput:
+    properties:
+      code:
+        maxLength: 32
+        type: string
+      password:
+        maxLength: 128
+        type: string
+    required:
+    - code
+    - password
+    type: object
+  controllers.ErrorResponse:
+    properties:
+      code:
+        type: string
+      error:
+        type: string
+    type: object
+  controllers.LoginInput:
+    properties:
+      email:
+        type: string
+      password:
+        maxLength: 128
+        type: string
+    required:
+    - email
+    - password
+    type: object
+  controllers.MFAVerifyInput:
+    properties:
+      code:
+        maxLength: 32
+        type: string
+      mfa_token:
+        type: string
+    required:
+    - code
+    - mfa_token
+    type: object
+  controllers.PasswordInput:
+    properties:
+      password:
+        maxLength: 128
+        type: string
+    required:
+    - password
+    type: object
+  controllers.PollInput:
+    properties:
+      poll_token:
+        type: string
+      request_id:
+        type: string
+    required:
+    - poll_token
+    - request_id
+    type: object
+  controllers.PollResponse:
+    properties:
+      access_token:
+        type: string
+      expires_in:
+        type: integer
+      refresh_token:
+        type: string
+      status:
+        type: string
+    type: object
+  controllers.PromptInput:
+    properties:
+      email:
+        type: string
+    required:
+    - email
+    type: object
   controllers.RefreshInput:
     properties:
       refresh_token:
@@ -7,26 +121,217 @@ definitions:
     required:
     - refresh_token
     type: object
-  models.UserLoginDTO:
+  controllers.SessionResponse:
     properties:
-      email:
+      created_at:
+        type: string
+      device_info:
+        type: string
+      id:
+        type: string
+      ip_address:
+        type: string
+      is_current:
+        type: boolean
+      last_used_at:
+        type: string
+      location:
+        type: string
+    type: object
+  controllers.TrustedDeviceInput:
+    properties:
+      name:
+        maxLength: 100
         type: string
       password:
+        maxLength: 128
+        type: string
+      public_key:
+        description: Ed25519 em base64
         type: string
     required:
-    - email
+    - name
     - password
+    - public_key
     type: object
-  models.UserRegisterDTO:
+  models.Application:
     properties:
-      cpf:
+      client_id:
         type: string
+      confidential:
+        type: boolean
+      created_at:
+        type: string
+      description:
+        type: string
+      id:
+        type: string
+      name:
+        type: string
+      redirect_uris:
+        items:
+          type: string
+        type: array
+    type: object
+  models.AuditLog:
+    properties:
+      action:
+        type: string
+      created_at:
+        type: string
+      details:
+        type: string
+      id:
+        type: string
+      ip_address:
+        type: string
+      user_agent:
+        type: string
+      user_id:
+        type: string
+    type: object
+  models.LoginRequest:
+    properties:
+      challenge:
+        type: string
+      device_info:
+        type: string
+      expires_at:
+        type: string
+      ip_address:
+        type: string
+      kind:
+        type: string
+      location:
+        type: string
+      request_id:
+        type: string
+      status:
+        type: string
+    type: object
+  models.TrustedDevice:
+    properties:
+      created_at:
+        type: string
+      name:
+        type: string
+      public_key:
+        items:
+          type: integer
+        type: array
+    type: object
+  services.AppInput:
+    properties:
+      confidential:
+        type: boolean
+      description:
+        maxLength: 500
+        type: string
+      name:
+        maxLength: 100
+        type: string
+      redirect_uris:
+        items:
+          type: string
+        maxItems: 10
+        minItems: 1
+        type: array
+    required:
+    - name
+    - redirect_uris
+    type: object
+  services.AppWithSecret:
+    properties:
+      client_id:
+        type: string
+      client_secret:
+        type: string
+      confidential:
+        type: boolean
+      created_at:
+        type: string
+      description:
+        type: string
+      id:
+        type: string
+      name:
+        type: string
+      redirect_uris:
+        items:
+          type: string
+        type: array
+    type: object
+  services.Consent:
+    properties:
+      description:
+        type: string
+      name:
+        type: string
+      redirect_host:
+        type: string
+      scopes:
+        items:
+          type: string
+        type: array
+    type: object
+  services.LoginResult:
+    properties:
+      access_token:
+        type: string
+      expires_in:
+        type: integer
+      mfa_required:
+        type: boolean
+      mfa_token:
+        type: string
+      refresh_token:
+        type: string
+    type: object
+  services.MFASetup:
+    properties:
+      otpauth_url:
+        type: string
+      secret:
+        type: string
+    type: object
+  services.OAuthTokens:
+    properties:
+      access_token:
+        type: string
+      expires_in:
+        type: integer
+      id_token:
+        type: string
+      scope:
+        type: string
+      token_type:
+        type: string
+    type: object
+  services.Profile:
+    properties:
       email:
         type: string
       full_name:
         type: string
+      id:
+        type: string
+      mfa_enabled:
+        type: boolean
+      trusted_device:
+        $ref: '#/definitions/models.TrustedDevice'
+    type: object
+  services.RegisterInput:
+    properties:
+      cpf:
+        type: string
+      email:
+        maxLength: 255
+        type: string
+      full_name:
+        maxLength: 255
+        type: string
       password:
-        minLength: 6
+        maxLength: 128
         type: string
     required:
     - cpf
@@ -34,179 +339,595 @@ definitions:
     - full_name
     - password
     type: object
-host: localhost:8080
+  services.StartedLogin:
+    properties:
+      expires_at:
+        type: string
+      poll_token:
+        type: string
+      request_id:
+        type: string
+    type: object
+  services.TokenPair:
+    properties:
+      access_token:
+        type: string
+      expires_in:
+        type: integer
+      refresh_token:
+        type: string
+    type: object
 info:
   contact: {}
-  description: Sistema de Identidade Centralizado (SSO).
+  description: Autenticação, sessões, login sem senha e OpenID Connect.
   title: Sentinel ID API
-  version: "1.0"
+  version: "2.0"
 paths:
-  /auth/login:
-    post:
-      consumes:
-      - application/json
-      description: Autentica o usuário e retorna Access Token e Refresh Token
-      parameters:
-      - description: Credenciais
-        in: body
-        name: request
-        required: true
-        schema:
-          $ref: '#/definitions/models.UserLoginDTO'
-      produces:
-      - application/json
+  /applications:
+    get:
       responses:
         "200":
           description: OK
           schema:
-            additionalProperties: true
-            type: object
-        "400":
-          description: Bad Request
-          schema:
-            additionalProperties:
-              type: string
-            type: object
-        "401":
-          description: Unauthorized
-          schema:
-            additionalProperties:
-              type: string
-            type: object
-      summary: Realizar Login
+            items:
+              $ref: '#/definitions/models.Application'
+            type: array
+      security:
+      - Bearer: []
+      summary: Listar minhas aplicações
       tags:
-      - Auth
-  /auth/logout:
+      - applications
     post:
-      consumes:
-      - application/json
-      description: Revoga um Refresh Token específico
       parameters:
-      - description: Token para revogar
+      - description: Aplicação
         in: body
-        name: request
+        name: body
         required: true
         schema:
-          $ref: '#/definitions/controllers.RefreshInput'
-      produces:
-      - application/json
-      responses:
-        "200":
-          description: OK
-          schema:
-            additionalProperties:
-              type: string
-            type: object
-        "400":
-          description: Bad Request
-          schema:
-            additionalProperties:
-              type: string
-            type: object
-        "500":
-          description: Internal Server Error
-          schema:
-            additionalProperties:
-              type: string
-            type: object
-      summary: Logout
-      tags:
-      - Auth
-  /auth/refresh:
-    post:
-      consumes:
-      - application/json
-      description: Gera um novo Access Token usando um Refresh Token válido
-      parameters:
-      - description: Refresh Token
-        in: body
-        name: request
-        required: true
-        schema:
-          $ref: '#/definitions/controllers.RefreshInput'
-      produces:
-      - application/json
-      responses:
-        "200":
-          description: OK
-          schema:
-            additionalProperties: true
-            type: object
-        "400":
-          description: Bad Request
-          schema:
-            additionalProperties:
-              type: string
-            type: object
-        "401":
-          description: Unauthorized
-          schema:
-            additionalProperties:
-              type: string
-            type: object
-      summary: Renovar Token (Refresh)
-      tags:
-      - Auth
-  /auth/register:
-    post:
-      consumes:
-      - application/json
-      description: Cria uma nova conta de usuário com senha criptografada
-      parameters:
-      - description: Dados de Cadastro
-        in: body
-        name: request
-        required: true
-        schema:
-          $ref: '#/definitions/models.UserRegisterDTO'
-      produces:
-      - application/json
+          $ref: '#/definitions/services.AppInput'
       responses:
         "201":
           description: Created
           schema:
-            additionalProperties: true
-            type: object
-        "400":
-          description: Bad Request
-          schema:
-            additionalProperties:
-              type: string
-            type: object
-        "409":
-          description: Conflict
-          schema:
-            additionalProperties:
-              type: string
-            type: object
-      summary: Registrar novo usuário
+            $ref: '#/definitions/services.AppWithSecret'
+      security:
+      - Bearer: []
+      summary: Criar aplicação (o client_secret só aparece aqui)
       tags:
-      - Auth
-  /users/revoke-all:
+      - applications
+  /applications/{id}:
+    delete:
+      parameters:
+      - description: ID
+        in: path
+        name: id
+        required: true
+        type: string
+      responses:
+        "204":
+          description: No Content
+      security:
+      - Bearer: []
+      summary: Excluir aplicação
+      tags:
+      - applications
+  /applications/{id}/rotate-secret:
     post:
-      description: Desconecta o usuário de TODOS os dispositivos
+      parameters:
+      - description: ID
+        in: path
+        name: id
+        required: true
+        type: string
       responses:
         "200":
           description: OK
-          schema:
-            additionalProperties:
-              type: string
-            type: object
-        "401":
-          description: Unauthorized
-          schema:
-            additionalProperties:
-              type: string
-            type: object
-        "500":
-          description: Internal Server Error
           schema:
             additionalProperties:
               type: string
             type: object
       security:
       - Bearer: []
-      summary: Kill Switch (Revogar Tudo)
+      summary: Gerar novo client_secret
       tags:
-      - Users
+      - applications
+  /auth/login:
+    post:
+      parameters:
+      - description: Credenciais
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/controllers.LoginInput'
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/services.LoginResult'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/controllers.ErrorResponse'
+        "429":
+          description: Too Many Requests
+          schema:
+            $ref: '#/definitions/controllers.ErrorResponse'
+      summary: Login com senha (pode exigir segundo fator)
+      tags:
+      - auth
+  /auth/logout:
+    post:
+      parameters:
+      - description: Refresh token
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/controllers.RefreshInput'
+      responses:
+        "204":
+          description: No Content
+      summary: Encerrar a sessão do refresh token
+      tags:
+      - auth
+  /auth/mfa/verify:
+    post:
+      parameters:
+      - description: Código
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/controllers.MFAVerifyInput'
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/services.TokenPair'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/controllers.ErrorResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/controllers.ErrorResponse'
+        "429":
+          description: Too Many Requests
+          schema:
+            $ref: '#/definitions/controllers.ErrorResponse'
+      summary: Concluir login com TOTP ou código de recuperação
+      tags:
+      - auth
+  /auth/passwordless/poll:
+    post:
+      parameters:
+      - description: Pedido
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/controllers.PollInput'
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/controllers.PollResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/controllers.ErrorResponse'
+      summary: Consultar um login sem senha
+      tags:
+      - passwordless
+  /auth/prompt/init:
+    post:
+      parameters:
+      - description: E-mail
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/controllers.PromptInput'
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/services.StartedLogin'
+      summary: Iniciar login por aprovação no celular
+      tags:
+      - passwordless
+  /auth/qr/init:
+    post:
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/services.StartedLogin'
+      summary: Iniciar login por QR Code
+      tags:
+      - passwordless
+  /auth/refresh:
+    post:
+      parameters:
+      - description: Refresh token
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/controllers.RefreshInput'
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/services.TokenPair'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/controllers.ErrorResponse'
+      summary: Trocar o refresh token por um novo par (uso único)
+      tags:
+      - auth
+  /auth/register:
+    post:
+      parameters:
+      - description: Dados
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/services.RegisterInput'
+      responses:
+        "201":
+          description: Created
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/controllers.ErrorResponse'
+        "409":
+          description: Conflict
+          schema:
+            $ref: '#/definitions/controllers.ErrorResponse'
+        "429":
+          description: Too Many Requests
+          schema:
+            $ref: '#/definitions/controllers.ErrorResponse'
+      summary: Registrar novo usuário
+      tags:
+      - auth
+  /oauth/authorize:
+    get:
+      parameters:
+      - description: Client ID
+        in: query
+        name: client_id
+        required: true
+        type: string
+      - description: URI de retorno
+        in: query
+        name: redirect_uri
+        required: true
+        type: string
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/services.Consent'
+      summary: Validar um pedido de autorização e obter dados da tela de consentimento
+      tags:
+      - oauth
+    post:
+      parameters:
+      - description: Decisão
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/controllers.AuthorizeDecision'
+      responses:
+        "200":
+          description: OK
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      security:
+      - Bearer: []
+      summary: Registrar a decisão do usuário e obter a URL de retorno
+      tags:
+      - oauth
+  /oauth/token:
+    post:
+      consumes:
+      - application/x-www-form-urlencoded
+      parameters:
+      - description: authorization_code
+        in: formData
+        name: grant_type
+        required: true
+        type: string
+      - description: Código
+        in: formData
+        name: code
+        required: true
+        type: string
+      - description: URI de retorno
+        in: formData
+        name: redirect_uri
+        required: true
+        type: string
+      - description: Client ID (ou HTTP Basic)
+        in: formData
+        name: client_id
+        type: string
+      - description: Client secret (ou HTTP Basic)
+        in: formData
+        name: client_secret
+        type: string
+      - description: PKCE
+        in: formData
+        name: code_verifier
+        required: true
+        type: string
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/services.OAuthTokens'
+      summary: Trocar código de autorização por tokens
+      tags:
+      - oauth
+  /oauth/userinfo:
+    get:
+      responses:
+        "200":
+          description: OK
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      security:
+      - Bearer: []
+      summary: Dados do usuário, conforme os escopos consentidos
+      tags:
+      - oauth
+  /users/audit-logs:
+    get:
+      responses:
+        "200":
+          description: OK
+          schema:
+            items:
+              $ref: '#/definitions/models.AuditLog'
+            type: array
+      security:
+      - Bearer: []
+      summary: Histórico de segurança (últimos 50 eventos)
+      tags:
+      - users
+  /users/login-requests/{id}:
+    get:
+      parameters:
+      - description: ID do pedido
+        in: path
+        name: id
+        required: true
+        type: string
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/models.LoginRequest'
+      security:
+      - Bearer: []
+      summary: Detalhes de um pedido de login (usado após ler o QR)
+      tags:
+      - passwordless
+  /users/login-requests/{id}/approve:
+    post:
+      parameters:
+      - description: ID do pedido
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Assinatura
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/controllers.ApproveInput'
+      responses:
+        "204":
+          description: No Content
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/controllers.ErrorResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/controllers.ErrorResponse'
+      security:
+      - Bearer: []
+      summary: Aprovar login com a assinatura do celular de confiança
+      tags:
+      - passwordless
+  /users/login-requests/{id}/reject:
+    post:
+      parameters:
+      - description: ID do pedido
+        in: path
+        name: id
+        required: true
+        type: string
+      responses:
+        "204":
+          description: No Content
+      security:
+      - Bearer: []
+      summary: Negar um pedido de login
+      tags:
+      - passwordless
+  /users/login-requests/pending:
+    get:
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/models.LoginRequest'
+        "204":
+          description: No Content
+      security:
+      - Bearer: []
+      summary: Aviso de login pendente para o celular (204 se não houver)
+      tags:
+      - passwordless
+  /users/me:
+    get:
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/services.Profile'
+      security:
+      - Bearer: []
+      summary: Perfil do usuário logado
+      tags:
+      - users
+  /users/mfa/disable:
+    post:
+      parameters:
+      - description: Senha e código
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/controllers.DisableMFAInput'
+      responses:
+        "204":
+          description: No Content
+      security:
+      - Bearer: []
+      summary: Desativar MFA
+      tags:
+      - mfa
+  /users/mfa/enable:
+    post:
+      parameters:
+      - description: Código TOTP
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/controllers.CodeInput'
+      responses:
+        "200":
+          description: OK
+          schema:
+            additionalProperties:
+              items:
+                type: string
+              type: array
+            type: object
+      security:
+      - Bearer: []
+      summary: Ativar MFA confirmando o primeiro código
+      tags:
+      - mfa
+  /users/mfa/setup:
+    post:
+      parameters:
+      - description: Senha atual
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/controllers.PasswordInput'
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/services.MFASetup'
+      security:
+      - Bearer: []
+      summary: Gerar segredo TOTP (ainda não ativa o MFA)
+      tags:
+      - mfa
+  /users/revoke-all:
+    post:
+      responses:
+        "204":
+          description: No Content
+      security:
+      - Bearer: []
+      summary: 'Kill switch: revogar todas as sessões'
+      tags:
+      - users
+  /users/sessions:
+    get:
+      responses:
+        "200":
+          description: OK
+          schema:
+            items:
+              $ref: '#/definitions/controllers.SessionResponse'
+            type: array
+      security:
+      - Bearer: []
+      summary: Listar sessões ativas
+      tags:
+      - users
+  /users/sessions/{id}:
+    delete:
+      parameters:
+      - description: ID da sessão
+        in: path
+        name: id
+        required: true
+        type: string
+      responses:
+        "204":
+          description: No Content
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/controllers.ErrorResponse'
+      security:
+      - Bearer: []
+      summary: Revogar uma sessão
+      tags:
+      - users
+  /users/trusted-device:
+    delete:
+      responses:
+        "204":
+          description: No Content
+      security:
+      - Bearer: []
+      summary: Remover o celular de confiança
+      tags:
+      - passwordless
+    put:
+      parameters:
+      - description: Dispositivo
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/controllers.TrustedDeviceInput'
+      responses:
+        "204":
+          description: No Content
+      security:
+      - Bearer: []
+      summary: Registrar a chave pública do celular de confiança
+      tags:
+      - passwordless
+securityDefinitions:
+  Bearer:
+    in: header
+    name: Authorization
+    type: apiKey
 swagger: "2.0"
