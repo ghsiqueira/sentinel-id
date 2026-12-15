@@ -17,12 +17,12 @@ Thumbs.db
 
 # Go
 vendor/
-go.sum
 
 # Environment variables 
 .env
 .env.local
 .env.*
+!.env.example
 
 # Database & Docker Data 
 postgres_data/
