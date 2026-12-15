@@ -93,6 +93,9 @@ export default function Login() {
         {error && <Alert>{error}</Alert>}
         <Field label="E-mail" icon={Mail} type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="seu@email.com" autoComplete="username" required />
         <Field label="Senha" icon={Lock} type="password" value={password} onChange={(e) => setPassword(e.target.value)} placeholder="••••••••" autoComplete="current-password" required />
+        <p className="text-right">
+          <Link to="/forgot-password" className="text-sm text-blue-500 hover:text-blue-400 transition-colors">Esqueci minha senha</Link>
+        </p>
         <Button type="submit" disabled={loading} className="w-full mt-2 py-3">
           {loading ? <Loader2 className="w-5 h-5 animate-spin" /> : <>Entrar <ArrowRight className="w-5 h-5" /></>}
         </Button>

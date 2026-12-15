@@ -45,7 +45,7 @@ func (s *Service) Register(ctx context.Context, in RegisterInput, c Client) (*mo
 		return nil, fail(http.StatusBadRequest, "invalid_cpf", "CPF inválido")
 	}
 	if !security.IsPasswordStrong(in.Password) {
-		return nil, fail(http.StatusBadRequest, "weak_password", "A senha precisa de 8 caracteres, com maiúscula, minúscula, número e símbolo")
+		return nil, errWeakPassword
 	}
 	hash, err := security.HashPassword(in.Password)
 	if err != nil {

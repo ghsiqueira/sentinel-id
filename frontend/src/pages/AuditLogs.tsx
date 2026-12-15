@@ -28,6 +28,8 @@ const labels: Record<string, string> = {
   LOGOUT: 'Saída da conta',
   SESSION_REVOKED: 'Dispositivo desconectado',
   KILL_SWITCH_ACTIVATED: 'Todos os dispositivos desconectados',
+  PASSWORD_RESET_REQUESTED: 'Recuperação de senha pedida',
+  PASSWORD_RESET: 'Senha redefinida',
   TRUSTED_DEVICE_SET: 'Celular de confiança cadastrado',
   TRUSTED_DEVICE_REMOVED: 'Celular de confiança removido',
   MFA_ENABLED: 'Verificação em duas etapas ativada',

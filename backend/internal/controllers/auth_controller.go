@@ -22,6 +22,15 @@ type RefreshInput struct {
 	RefreshToken string `json:"refresh_token" binding:"required"`
 }
 
+type ForgotPasswordInput struct {
+	Email string `json:"email" binding:"required,email,max=255"`
+}
+
+type ResetPasswordInput struct {
+	Token    string `json:"token" binding:"required,max=128"`
+	Password string `json:"password" binding:"required,max=128"`
+}
+
 type PromptInput struct {
 	Email string `json:"email" binding:"required,email"`
 }
@@ -111,6 +120,35 @@ func (c *Controller) Logout(ctx *gin.Context) {
 		return
 	}
 	respond(ctx, http.StatusNoContent, nil, c.Service.Logout(ctx.Request.Context(), in.RefreshToken, client(ctx)))
+}
+
+// @Summary  Pedir o link de recuperação de senha
+// @Description A resposta é a mesma quando o e-mail não tem conta.
+// @Tags     auth
+// @Param    body body ForgotPasswordInput true "E-mail"
+// @Success  202
+// @Failure  429 {object} ErrorResponse
+// @Router   /auth/password/forgot [post]
+func (c *Controller) ForgotPassword(ctx *gin.Context) {
+	var in ForgotPasswordInput
+	if !bind(ctx, &in) {
+		return
+	}
+	respond(ctx, http.StatusAccepted, nil, c.Service.ForgotPassword(ctx.Request.Context(), in.Email, client(ctx)))
+}
+
+// @Summary  Criar nova senha com o link recebido; encerra todas as sessões
+// @Tags     auth
+// @Param    body body ResetPasswordInput true "Token e nova senha"
+// @Success  204
+// @Failure  400,429 {object} ErrorResponse
+// @Router   /auth/password/reset [post]
+func (c *Controller) ResetPassword(ctx *gin.Context) {
+	var in ResetPasswordInput
+	if !bind(ctx, &in) {
+		return
+	}
+	respond(ctx, http.StatusNoContent, nil, c.Service.ResetPassword(ctx.Request.Context(), in.Token, in.Password, client(ctx)))
 }
 
 // @Summary  Iniciar login por QR Code

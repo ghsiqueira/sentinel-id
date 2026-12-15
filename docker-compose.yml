@@ -50,6 +50,8 @@ services:
       GIN_MODE: release
       GEOIP_ENABLED: ${GEOIP_ENABLED:-true}
       OIDC_PRIVATE_KEY_FILE: /keys/oidc.pem
+      BREVO_API_KEY: ${BREVO_API_KEY:-}
+      MAIL_FROM: ${MAIL_FROM:-}
       # Só o nginx pode informar o IP do cliente (o IP dele é fixo, abaixo).
       TRUSTED_PROXIES: 172.30.77.10
     volumes:

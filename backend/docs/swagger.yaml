@@ -56,6 +56,14 @@ definitions:
       error:
         type: string
     type: object
+  controllers.ForgotPasswordInput:
+    properties:
+      email:
+        maxLength: 255
+        type: string
+    required:
+    - email
+    type: object
   controllers.LoginInput:
     properties:
       email:
@@ -120,6 +128,18 @@ definitions:
         type: string
     required:
     - refresh_token
+    type: object
+  controllers.ResetPasswordInput:
+    properties:
+      password:
+        maxLength: 128
+        type: string
+      token:
+        maxLength: 128
+        type: string
+    required:
+    - password
+    - token
     type: object
   controllers.SessionResponse:
     properties:
@@ -498,6 +518,49 @@ paths:
           schema:
             $ref: '#/definitions/controllers.ErrorResponse'
       summary: Concluir login com TOTP ou código de recuperação
+      tags:
+      - auth
+  /auth/password/forgot:
+    post:
+      description: A resposta é a mesma quando o e-mail não tem conta.
+      parameters:
+      - description: E-mail
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/controllers.ForgotPasswordInput'
+      responses:
+        "202":
+          description: Accepted
+        "429":
+          description: Too Many Requests
+          schema:
+            $ref: '#/definitions/controllers.ErrorResponse'
+      summary: Pedir o link de recuperação de senha
+      tags:
+      - auth
+  /auth/password/reset:
+    post:
+      parameters:
+      - description: Token e nova senha
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/controllers.ResetPasswordInput'
+      responses:
+        "204":
+          description: No Content
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/controllers.ErrorResponse'
+        "429":
+          description: Too Many Requests
+          schema:
+            $ref: '#/definitions/controllers.ErrorResponse'
+      summary: Criar nova senha com o link recebido; encerra todas as sessões
       tags:
       - auth
   /auth/passwordless/poll:

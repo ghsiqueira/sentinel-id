@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"net/netip"
 	"net/url"
+	"sentinel-id/internal/mail"
 	"sentinel-id/internal/models"
 	"sentinel-id/internal/ratelimit"
 	"sentinel-id/internal/repositories"
@@ -25,6 +26,8 @@ type Service struct {
 	Box     *security.Box
 	Limiter *ratelimit.Limiter
 	GeoIP   bool
+	Mailer  *mail.Mailer
+	WebURL  string
 }
 
 // Client identifica quem fez a requisição.

@@ -50,12 +50,16 @@ func (r *SessionRepository) RevokeByID(ctx context.Context, id, userID uuid.UUID
 // RevokeAll também descarta logins já aprovados mas ainda não concluídos.
 func (r *SessionRepository) RevokeAll(ctx context.Context, userID uuid.UUID) error {
 	return pgx.BeginFunc(ctx, r.DB, func(tx pgx.Tx) error {
-		if _, err := tx.Exec(ctx, `DELETE FROM login_requests WHERE user_id = $1`, userID); err != nil {
-			return err
-		}
-		_, err := tx.Exec(ctx, `DELETE FROM sessions WHERE user_id = $1`, userID)
-		return err
+		return revokeAll(ctx, tx, userID)
 	})
+}
+
+func revokeAll(ctx context.Context, tx pgx.Tx, userID uuid.UUID) error {
+	if _, err := tx.Exec(ctx, `DELETE FROM login_requests WHERE user_id = $1`, userID); err != nil {
+		return err
+	}
+	_, err := tx.Exec(ctx, `DELETE FROM sessions WHERE user_id = $1`, userID)
+	return err
 }
 
 func (r *SessionRepository) ListByUser(ctx context.Context, userID uuid.UUID) ([]models.Session, error) {
