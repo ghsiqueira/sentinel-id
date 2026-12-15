@@ -1,16 +1,5 @@
-# sentinel_guard
+# Sentinel Guard
 
-A new Flutter project.
+App Flutter que transforma o celular na chave do [Sentinel ID](../README.md): aprova logins com biometria, lista dispositivos e aciona o kill switch.
 
-## Getting Started
-
-This project is a starting point for a Flutter application.
-
-A few resources to get you started if this is your first Flutter project:
-
-- [Lab: Write your first Flutter app](https://docs.flutter.dev/get-started/codelab)
-- [Cookbook: Useful Flutter samples](https://docs.flutter.dev/cookbook)
-
-For help getting started with Flutter development, view the
-[online documentation](https://docs.flutter.dev/), which offers tutorials,
-samples, guidance on mobile development, and a full API reference.
+Como rodar e testar: veja o [README principal](../README.md#app-no-celular).

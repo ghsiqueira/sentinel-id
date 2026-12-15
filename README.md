@@ -1,0 +1,107 @@
+# Sentinel ID
+
+Provedor de identidade com login sem senha: o celular assina a aprovação de cada acesso, e qualquer sessão pode ser derrubada na hora. Outros sistemas podem oferecer "Entrar com Sentinel ID" via OpenID Connect.
+
+![Painel de dispositivos](docs/dashboard.png)
+
+| Login por QR Code | Consentimento OpenID Connect |
+|---|---|
+| ![QR Code](docs/qr.png) | ![Consentimento](docs/consent.png) |
+
+## O que faz
+
+- **Login sem senha**, por QR Code ou aviso no celular, confirmado com biometria e assinado com Ed25519.
+- **Senha + TOTP**, com códigos de recuperação.
+- **Sessões revogáveis na hora**, uma a uma ou todas de uma vez (*kill switch*).
+- **Provedor OpenID Connect**: authorization code com PKCE, ID tokens ES256, discovery e JWKS.
+- **Histórico de segurança** de tudo o que acontece na conta.
+
+## Arquitetura
+
+| Parte | Tecnologia |
+|---|---|
+| [`backend/`](backend) | Go, Gin, PostgreSQL, Redis |
+| [`frontend/`](frontend) | React, TypeScript, Tailwind, servido por nginx |
+| [`sentinel_guard/`](sentinel_guard) | Flutter (Android e iOS) |
+
+```mermaid
+sequenceDiagram
+    participant N as Navegador
+    participant A as API
+    participant C as Celular
+    N->>A: inicia login
+    A-->>N: request_id + poll_token (secreto)
+    N->>C: request_id (no QR Code)
+    C->>A: busca dispositivo, local e desafio
+    Note over C: pessoa confere e usa a biometria
+    C->>A: assinatura Ed25519 do desafio
+    N->>A: consulta com poll_token
+    A-->>N: tokens da sessão (uma única vez)
+```
+
+## Como rodar
+
+Requer Docker.
+
+```bash
+cp .env.example .env   # preencha DB_PASSWORD e JWT_SECRET
+docker compose up -d --build
+```
+
+- Aplicação: http://localhost:3000
+- Documentação da API: http://localhost:3000/swagger/index.html
+
+As migrations rodam sozinhas quando a API sobe. Se a porta 8080 estiver ocupada, mude `PORT` no `.env`.
+
+### App no celular
+
+Com o celular na mesma rede, use o IP do computador:
+
+```bash
+cd sentinel_guard
+flutter run --dart-define=API_URL=http://192.168.0.10:8080/api
+```
+
+Sem `API_URL`, o app usa o endereço do emulador Android (`10.0.2.2:8080`). Versões *release* para Android só aceitam HTTPS.
+
+### Desenvolvimento
+
+```bash
+docker compose up -d postgres redis
+cd backend && DB_HOST=localhost DB_PORT=5433 go run ./cmd/api
+cd frontend && npm install && npm run dev
+```
+
+### Testes
+
+```bash
+cd backend && go test ./...            # unitários
+cd frontend && npm run lint && npm test
+cd sentinel_guard && flutter analyze && flutter test
+```
+
+Os testes de integração do backend rodam quando `TEST_DATABASE_URL` e `TEST_REDIS_ADDR` estão definidos. Cada teste cria o próprio schema, mas os contadores `rl:*` do Redis são apagados. O CI roda tudo.
+
+## Integrar um sistema
+
+1. Crie a aplicação em **Aplicações** e guarde o `client_id` e o `client_secret`.
+2. Aponte sua biblioteca OpenID Connect para `http://localhost:3000` (discovery automático).
+3. Use `response_type=code`, PKCE `S256` e os escopos `openid profile email`.
+
+## Decisões de segurança
+
+- **Senhas** com Argon2id; **refresh tokens**, códigos e segredos de aplicação só em hash; **segredo TOTP** cifrado com AES-GCM.
+- **Refresh token de uso único.** Se um já trocado reaparece, a sessão é derrubada.
+- **Aprovar exige a chave do celular.** Ter uma sessão aberta não basta, e trocar o celular pede a senha.
+- **O QR não carrega o segredo que recebe a sessão**: fotografá-lo não serve para entrar.
+- **Tentativas limitadas** por IP e conta, no Redis. O IP só é aceito do proxy conhecido.
+- **O login não revela** se um e-mail tem conta.
+
+### Limitações conhecidas
+
+- O navegador guarda os tokens em `localStorage`, protegido por uma CSP restrita. Cookies `HttpOnly` seriam mais fortes contra XSS.
+- A chave do celular fica no armazenamento seguro do sistema, mas é usada pelo app; não é uma chave presa ao hardware.
+- O app consulta os pedidos a cada 3 s enquanto está aberto; não há notificação push.
+- Não há confirmação de e-mail nem recuperação de senha.
+- O cadastro informa quando o e-mail ou CPF já existe.
+- TOTP depende do relógio do servidor. No Docker Desktop ele pode atrasar depois que o computador dorme; reiniciar o Docker resolve.

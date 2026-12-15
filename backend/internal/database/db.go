@@ -2,76 +2,95 @@ package database
 
 import (
 	"context"
+	"embed"
 	"fmt"
-	"log"
-	"os"
+	"io/fs"
+	"time"
 
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/redis/go-redis/v9"
 )
 
-var DB *pgxpool.Pool
-var RDB *redis.Client
+//go:embed migrations/*.sql
+var migrations embed.FS
 
-func ConnectDB() {
+// retry espera a dependência subir (útil no docker compose e em restarts).
+func retry(ctx context.Context, name string, fn func(context.Context) error) error {
 	var err error
-
-	dbHost := os.Getenv("DB_HOST")
-	dbPort := os.Getenv("DB_PORT")
-	dbUser := os.Getenv("DB_USER")
-	dbPassword := os.Getenv("DB_PASSWORD")
-	dbName := os.Getenv("DB_NAME")
-
-	var dbUrl string
-
-	if dbHost != "" && dbUser != "" {
-		dbUrl = fmt.Sprintf("postgres://%s:%s@%s:%s/%s?sslmode=disable",
-			dbUser, dbPassword, dbHost, dbPort, dbName)
-	} else {
-		dbUrl = os.Getenv("DATABASE_URL")
-	}
-
-	if dbUrl == "" {
-		log.Fatal("Erro: Não foi possível determinar a conexão com o banco (nem variáveis separadas, nem DATABASE_URL)")
-	}
-
-	DB, err = pgxpool.New(context.Background(), dbUrl)
-	if err != nil {
-		log.Fatal("Unable to connect to database:", err)
-	}
-
-	err = DB.Ping(context.Background())
-	if err != nil {
-		log.Fatal("Database connection failed:", err)
-	}
-	fmt.Println("PostgreSQL connected successfully")
-
-	redisHost := os.Getenv("REDIS_HOST")
-	redisPort := os.Getenv("REDIS_PORT")
-
-	var redisAddr string
-
-	if redisHost != "" {
-		redisAddr = fmt.Sprintf("%s:%s", redisHost, redisPort)
-	} else {
-		redisAddr = os.Getenv("REDIS_ADDR")
-		if redisAddr == "" {
-			redisAddr = "localhost:6379"
+	for range 10 {
+		attempt, cancel := context.WithTimeout(ctx, 3*time.Second)
+		err = fn(attempt)
+		cancel()
+		if err == nil {
+			return nil
+		}
+		select {
+		case <-ctx.Done():
+			return ctx.Err()
+		case <-time.After(time.Second):
 		}
 	}
-
-	RDB = redis.NewClient(&redis.Options{
-		Addr: redisAddr,
-	})
-
-	_, err = RDB.Ping(context.Background()).Result()
-	if err != nil {
-		log.Fatal("Redis connection failed:", err)
-	}
-	fmt.Println("Redis connected successfully")
+	return fmt.Errorf("%s indisponível: %w", name, err)
 }
 
-func CloseDB() {
-	DB.Close()
-	RDB.Close()
+func Connect(ctx context.Context, url string) (*pgxpool.Pool, error) {
+	db, err := pgxpool.New(ctx, url)
+	if err != nil {
+		return nil, err
+	}
+	if err := retry(ctx, "postgres", db.Ping); err != nil {
+		db.Close()
+		return nil, err
+	}
+	return db, nil
+}
+
+func ConnectRedis(ctx context.Context, addr string) (*redis.Client, error) {
+	rdb := redis.NewClient(&redis.Options{Addr: addr})
+	err := retry(ctx, "redis", func(ctx context.Context) error { return rdb.Ping(ctx).Err() })
+	if err != nil {
+		rdb.Close()
+		return nil, err
+	}
+	return rdb, nil
+}
+
+// Migrate aplica, em ordem e numa única transação, as migrations ainda não aplicadas.
+func Migrate(ctx context.Context, db *pgxpool.Pool) error {
+	tx, err := db.Begin(ctx)
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback(ctx)
+
+	// Evita que duas instâncias da API migrem ao mesmo tempo.
+	if _, err := tx.Exec(ctx, `SELECT pg_advisory_xact_lock(727274)`); err != nil {
+		return err
+	}
+	if _, err := tx.Exec(ctx, `CREATE TABLE IF NOT EXISTS schema_migrations (
+		name TEXT PRIMARY KEY, applied_at TIMESTAMPTZ NOT NULL DEFAULT NOW())`); err != nil {
+		return err
+	}
+
+	files, err := fs.Glob(migrations, "migrations/*.sql")
+	if err != nil {
+		return err
+	}
+	for _, file := range files {
+		tag, err := tx.Exec(ctx, `INSERT INTO schema_migrations (name) VALUES ($1) ON CONFLICT DO NOTHING`, file)
+		if err != nil {
+			return err
+		}
+		if tag.RowsAffected() == 0 {
+			continue
+		}
+		sql, err := migrations.ReadFile(file)
+		if err != nil {
+			return err
+		}
+		if _, err := tx.Exec(ctx, string(sql)); err != nil {
+			return fmt.Errorf("%s: %w", file, err)
+		}
+	}
+	return tx.Commit(ctx)
 }

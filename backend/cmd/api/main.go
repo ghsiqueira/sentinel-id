@@ -2,97 +2,68 @@ package main
 
 import (
 	"context"
+	"errors"
 	"log"
-	"os"
-	"sentinel-id/internal/controllers"
-	"sentinel-id/internal/middlewares"
-	"sentinel-id/internal/repositories"
-	"sentinel-id/internal/services"
-
-	"github.com/gin-contrib/cors"
-	"github.com/gin-gonic/gin"
-	"github.com/jackc/pgx/v5/pgxpool"
-	"github.com/joho/godotenv"
-	swaggerFiles "github.com/swaggo/files"
-	ginSwagger "github.com/swaggo/gin-swagger"
-
-	_ "sentinel-id/docs"
+	"net/http"
+	"os/signal"
+	"sentinel-id/internal/config"
+	"sentinel-id/internal/database"
+	"sentinel-id/internal/server"
+	"syscall"
+	"time"
 )
 
+// @title                      Sentinel ID API
+// @version                    2.0
+// @description                Autenticação, sessões, login sem senha e OpenID Connect.
+// @BasePath                   /api
+// @securityDefinitions.apikey Bearer
+// @in                         header
+// @name                       Authorization
 func main() {
-	if err := godotenv.Load(); err != nil {
-		log.Println("No .env file found, using system environment variables")
+	if err := run(); err != nil {
+		log.Fatal(err)
 	}
+}
 
-	dbUrl := os.Getenv("DATABASE_URL")
-	if dbUrl == "" {
-		log.Fatal("DATABASE_URL is required")
-	}
+func run() error {
+	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
+	defer stop()
 
-	dbPool, err := pgxpool.New(context.Background(), dbUrl)
+	cfg, err := config.Load()
 	if err != nil {
-		log.Fatal("Unable to connect to database: ", err)
+		return err
 	}
-	defer dbPool.Close()
-
-	userRepo := repositories.NewUserRepository(dbPool)
-	sessionRepo := repositories.NewSessionRepository(dbPool)
-	auditRepo := repositories.NewAuditRepository(dbPool)
-	qrRepo := repositories.NewQRRepository(dbPool)
-
-	userService := services.NewUserService(userRepo, sessionRepo, auditRepo, qrRepo)
-
-	authController := controllers.NewAuthController(userService)
-
-	r := gin.Default()
-
-	r.Use(cors.New(cors.Config{
-		AllowOrigins:     []string{"*"},
-		AllowMethods:     []string{"GET", "POST", "PUT", "DELETE", "OPTIONS"},
-		AllowHeaders:     []string{"Origin", "Content-Type", "Authorization"},
-		ExposeHeaders:    []string{"Content-Length"},
-		AllowCredentials: true,
-	}))
-
-	r.GET("/swagger/*any", ginSwagger.WrapHandler(swaggerFiles.Handler))
-
-	api := r.Group("/api")
-	{
-		auth := api.Group("/auth")
-		{
-			auth.POST("/register", authController.Register)
-			auth.POST("/login", authController.Login)
-			auth.POST("/refresh", authController.Refresh)
-			auth.POST("/logout", authController.Logout)
-
-			auth.POST("/qr/init", authController.InitQR)
-			auth.GET("/qr/poll/:code", authController.PollQR)
-
-			auth.POST("/prompt/init", authController.InitPrompt)
-		}
-
-		users := api.Group("/users")
-		users.Use(middlewares.AuthMiddleware(dbPool))
-		{
-			users.GET("/me", func(c *gin.Context) {
-				c.JSON(200, gin.H{"message": "You are authenticated", "user_id": c.MustGet("userID")})
-			})
-			users.POST("/revoke-all", authController.LogoutAll)
-			users.GET("/sessions", authController.ListSessions)
-			users.DELETE("/sessions/:id", authController.RevokeSession)
-			users.GET("/audit-logs", authController.GetAuditLogs)
-
-			users.POST("/qr/approve", authController.ApproveQR)
-
-			users.POST("/trusted-device", authController.SetTrustedDevice)
-
-			users.GET("/prompt/pending", authController.CheckPendingPrompt)
-		}
+	db, err := database.Connect(ctx, cfg.DatabaseURL)
+	if err != nil {
+		return err
 	}
-
-	port := os.Getenv("PORT")
-	if port == "" {
-		port = "8080"
+	defer db.Close()
+	if err := database.Migrate(ctx, db); err != nil {
+		return err
 	}
-	r.Run(":" + port)
+	rdb, err := database.ConnectRedis(ctx, cfg.RedisAddr)
+	if err != nil {
+		return err
+	}
+	defer rdb.Close()
+
+	handler, err := server.New(cfg, db, rdb)
+	if err != nil {
+		return err
+	}
+	srv := &http.Server{Addr: ":" + cfg.Port, Handler: handler, ReadHeaderTimeout: 5 * time.Second}
+
+	go func() {
+		<-ctx.Done()
+		shutdown, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+		defer cancel()
+		srv.Shutdown(shutdown)
+	}()
+
+	log.Printf("API ouvindo na porta %s", cfg.Port)
+	if err := srv.ListenAndServe(); !errors.Is(err, http.ErrServerClosed) {
+		return err
+	}
+	return nil
 }

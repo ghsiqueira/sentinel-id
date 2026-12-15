@@ -1,66 +1,83 @@
-version: '3.8'
-
 services:
   postgres:
     image: postgres:16-alpine
     container_name: sentinel_db
-    restart: always
+    restart: unless-stopped
     environment:
       POSTGRES_USER: ${DB_USER}
       POSTGRES_PASSWORD: ${DB_PASSWORD}
       POSTGRES_DB: ${DB_NAME}
     ports:
-      - "5433:5432"
+      - "127.0.0.1:5433:5432"
     volumes:
       - postgres_data:/var/lib/postgresql/data
-      - ./backend/database:/docker-entrypoint-initdb.d
-    networks:
-      - sentinel-network
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 3s
+      retries: 20
+    networks: [sentinel-network]
 
   redis:
     image: redis:7-alpine
     container_name: sentinel_redis
-    restart: always
+    restart: unless-stopped
     ports:
-      - "6379:6379"
-    networks:
-      - sentinel-network
+      - "127.0.0.1:6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 3s
+      retries: 20
+    networks: [sentinel-network]
 
   api:
     build: ./backend
     container_name: sentinel_api
-    restart: always
+    restart: unless-stopped
     ports:
-      - "${PORT}:8080"
+      - "${PORT:-8080}:8080"
     depends_on:
-      - postgres
-      - redis
+      postgres: { condition: service_healthy }
+      redis: { condition: service_healthy }
     environment:
-      - DB_HOST=postgres
-      - DB_USER=${DB_USER}
-      - DB_PASSWORD=${DB_PASSWORD}
-      - DB_NAME=${DB_NAME}
-      - DB_PORT=5432
-      - JWT_SECRET=${JWT_SECRET}
-      - REDIS_HOST=redis 
-      - REDIS_PORT=6379
-    networks:
-      - sentinel-network
+      DB_HOST: postgres
+      DB_PORT: 5432
+      DB_USER: ${DB_USER}
+      DB_PASSWORD: ${DB_PASSWORD}
+      DB_NAME: ${DB_NAME}
+      REDIS_HOST: redis
+      JWT_SECRET: ${JWT_SECRET}
+      ISSUER_URL: ${ISSUER_URL:-http://localhost:3000}
+      GIN_MODE: release
+      GEOIP_ENABLED: ${GEOIP_ENABLED:-true}
+      OIDC_PRIVATE_KEY_FILE: /keys/oidc.pem
+      # Só o nginx pode informar o IP do cliente (o IP dele é fixo, abaixo).
+      TRUSTED_PROXIES: 172.30.77.10
+    volumes:
+      - oidc_keys:/keys
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8080/healthz"]
+      interval: 5s
+      retries: 20
+    networks: [sentinel-network]
 
   web:
     build: ./frontend
     container_name: sentinel_web
-    restart: always
+    restart: unless-stopped
     ports:
-      - "3000:80" 
+      - "3000:80"
     depends_on:
-      - api
+      api: { condition: service_healthy }
     networks:
-      - sentinel-network
+      sentinel-network:
+        ipv4_address: 172.30.77.10
 
 volumes:
   postgres_data:
+  oidc_keys:
 
 networks:
   sentinel-network:
-    driver: bridge
+    ipam:
+      config:
+        - subnet: 172.30.77.0/24
