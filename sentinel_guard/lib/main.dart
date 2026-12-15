@@ -1,17 +1,21 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'screens/login_screen.dart';
-import 'screens/dashboard_screen.dart';
-import 'services/api_service.dart';
-import 'screens/audit_logs_screen.dart';
-import 'screens/sessions_screen.dart';
 
-void main() {
-  runApp(const SentinelApp());
+import 'screens/audit_logs_screen.dart';
+import 'screens/dashboard_screen.dart';
+import 'screens/login_screen.dart';
+import 'screens/sessions_screen.dart';
+import 'services/api_service.dart';
+
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  runApp(SentinelApp(loggedIn: await ApiService().hasSession));
 }
 
 class SentinelApp extends StatelessWidget {
-  const SentinelApp({super.key});
+  const SentinelApp({super.key, required this.loggedIn});
+
+  final bool loggedIn;
 
   @override
   Widget build(BuildContext context) {
@@ -20,18 +24,15 @@ class SentinelApp extends StatelessWidget {
       navigatorKey: navigatorKey,
       debugShowCheckedModeBanner: false,
       theme: ThemeData(
-        brightness: Brightness.dark,
-        scaffoldBackgroundColor: const Color(0xFF020617),
-        primaryColor: const Color(0xFF3B82F6),
-        textTheme: GoogleFonts.interTextTheme(
-          Theme.of(context).textTheme.apply(
-            bodyColor: Colors.white,
-            displayColor: Colors.white,
-          ),
+        colorScheme: ColorScheme.fromSeed(
+          seedColor: const Color(0xFF3B82F6),
+          brightness: Brightness.dark,
+          surface: const Color(0xFF0F172A),
         ),
-        useMaterial3: true,
+        scaffoldBackgroundColor: const Color(0xFF020617),
+        textTheme: GoogleFonts.interTextTheme(ThemeData.dark().textTheme),
       ),
-      initialRoute: '/login',
+      home: loggedIn ? const DashboardScreen() : const LoginScreen(),
       routes: {
         '/login': (context) => const LoginScreen(),
         '/dashboard': (context) => const DashboardScreen(),
