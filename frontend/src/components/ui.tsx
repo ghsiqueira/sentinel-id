@@ -63,14 +63,18 @@ export function Card({ title, icon: Icon, children, action }: { title: string; i
   );
 }
 
-export function AuthCard({ icon: Icon, title, subtitle, children }: { icon: LucideIcon; title: string; subtitle: string; children: ReactNode }) {
+export function AuthCard({ icon: Icon, title, subtitle, children }: { icon?: LucideIcon; title: string; subtitle: string; children: ReactNode }) {
   return (
     <main className="min-h-screen bg-slate-950 flex items-center justify-center p-4">
       <div className="bg-slate-900 border border-slate-800 p-8 rounded-2xl shadow-2xl w-full max-w-md">
         <div className="text-center mb-8">
-          <div className="inline-flex items-center justify-center w-16 h-16 rounded-full bg-blue-500/10 mb-4">
-            <Icon className="w-8 h-8 text-blue-500" />
-          </div>
+          {Icon ? (
+            <div className="inline-flex items-center justify-center w-16 h-16 rounded-full bg-blue-500/10 mb-4">
+              <Icon className="w-8 h-8 text-blue-500" />
+            </div>
+          ) : (
+            <img src="/logo.svg" alt="" className="w-24 h-24 mx-auto mb-4" />
+          )}
           <h1 className="text-2xl font-bold text-white">{title}</h1>
           <p className="text-slate-400 text-sm mt-2">{subtitle}</p>
         </div>

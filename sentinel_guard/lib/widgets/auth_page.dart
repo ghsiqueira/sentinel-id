@@ -37,7 +37,7 @@ class AuthPage extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  const Icon(Icons.shield_moon, size: 80, color: Colors.blue),
+                  Image.asset('assets/logo.png', height: 120),
                   const SizedBox(height: 16),
                   Text(
                     'SENTINEL ID',

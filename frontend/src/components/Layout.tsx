@@ -1,5 +1,5 @@
 import { NavLink, Outlet, useNavigate } from 'react-router-dom';
-import { AppWindow, History, Laptop, Lock, LogOut, Shield } from 'lucide-react';
+import { AppWindow, History, Laptop, Lock, LogOut } from 'lucide-react';
 import { logout } from '../services/api';
 import { Button } from './ui';
 
@@ -23,9 +23,7 @@ export default function Layout() {
       <div className="max-w-5xl mx-auto space-y-8">
         <header className="flex flex-col md:flex-row justify-between items-start md:items-center bg-slate-900 border border-slate-800 p-6 rounded-2xl shadow-xl gap-4">
           <div className="flex items-center gap-4">
-            <div className="p-3 bg-blue-500/10 rounded-xl border border-blue-500/20">
-              <Shield className="w-8 h-8 text-blue-500" />
-            </div>
+            <img src="/logo.svg" alt="" className="w-14 h-14" />
             <span className="text-2xl font-bold text-white tracking-tight">Sentinel ID</span>
           </div>
           <nav className="flex flex-wrap gap-1">
