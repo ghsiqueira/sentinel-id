@@ -462,7 +462,7 @@ func TestMigraBancoAntigo(t *testing.T) {
 	e := setup(t)
 	ctx := context.Background()
 	_, err := e.db.Exec(ctx, `
-		DROP TABLE password_resets, authorization_codes, applications, recovery_codes, login_requests, trusted_devices, sessions, audit_logs, users, schema_migrations;
+		DROP TABLE passkeys, passkey_ceremonies, password_resets, authorization_codes, applications, recovery_codes, login_requests, trusted_devices, sessions, audit_logs, users, schema_migrations;
 		CREATE TABLE users (id UUID PRIMARY KEY DEFAULT gen_random_uuid(), full_name VARCHAR(255) NOT NULL, email VARCHAR(255) UNIQUE NOT NULL,
 			cpf VARCHAR(14) UNIQUE NOT NULL, password_hash VARCHAR(255) NOT NULL, mfa_enabled BOOLEAN DEFAULT FALSE, role VARCHAR(50) DEFAULT 'user',
 			trusted_device_id VARCHAR(255), created_at TIMESTAMPTZ DEFAULT NOW(), updated_at TIMESTAMPTZ DEFAULT NOW());

@@ -1,7 +1,8 @@
 import { useState, type FormEvent } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import { ArrowRight, KeyRound, Loader2, Lock, Mail, QrCode, Smartphone } from 'lucide-react';
+import { ArrowRight, Fingerprint, KeyRound, Loader2, Lock, Mail, QrCode, Smartphone } from 'lucide-react';
 import api, { errorMessage } from '../services/api';
+import { loginWithPasskey, passkeyError, passkeysSupported } from '../services/passkey';
 import { safeNext, session, type TokenPair } from '../services/session';
 import { usePasswordlessPoll, type StartedLogin } from '../hooks/usePasswordlessPoll';
 import { Alert, AuthCard, Button, Field } from '../components/ui';
@@ -29,13 +30,13 @@ export default function Login() {
       : 'O pedido expirou. Confira se o celular de confiança está cadastrado e com o app aberto.');
   });
 
-  async function attempt(action: () => Promise<void>) {
+  async function attempt(action: () => Promise<void>, describe = errorMessage) {
     setError('');
     setLoading(true);
     try {
       await action();
     } catch (err) {
-      setError(errorMessage(err));
+      setError(describe(err));
     } finally {
       setLoading(false);
     }
@@ -104,6 +105,16 @@ export default function Login() {
           <div className="flex-1 border-t border-slate-800" /> Acesso sem senha <div className="flex-1 border-t border-slate-800" />
         </div>
 
+        {passkeysSupported && (
+          <Button
+            variant="neutral"
+            className="w-full"
+            disabled={loading}
+            onClick={() => attempt(async () => finish(await loginWithPasskey()), passkeyError)}
+          >
+            <Fingerprint size={18} /> Entrar com passkey
+          </Button>
+        )}
         <div className="grid grid-cols-2 gap-3">
           <Button
             variant="success"

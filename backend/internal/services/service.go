@@ -16,20 +16,22 @@ import (
 	"sentinel-id/internal/security"
 	"time"
 
+	"github.com/go-webauthn/webauthn/webauthn"
 	"github.com/google/uuid"
 )
 
 const SessionTTL = 7 * 24 * time.Hour
 
 type Service struct {
-	Repo    *repositories.Repositories
-	Tokens  *security.Tokens
-	Box     *security.Box
-	Limiter *ratelimit.Limiter
-	GeoIP   bool
-	Mailer  *mail.Mailer
-	WebURL  string
-	Push    *push.Sender // nil desliga os avisos
+	Repo     *repositories.Repositories
+	Tokens   *security.Tokens
+	Box      *security.Box
+	Limiter  *ratelimit.Limiter
+	GeoIP    bool
+	Mailer   *mail.Mailer
+	WebURL   string
+	Push     *push.Sender       // nil desliga os avisos
+	WebAuthn *webauthn.WebAuthn // nil desliga as passkeys
 }
 
 // Client identifica quem fez a requisição.
