@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import { ArrowRight, KeyRound, Loader2, Lock, Mail, QrCode, Shield, Smartphone } from 'lucide-react';
+import { ArrowRight, KeyRound, Loader2, Lock, Mail, QrCode, Smartphone } from 'lucide-react';
 import api, { errorMessage } from '../services/api';
 import { safeNext, session, type TokenPair } from '../services/session';
 import { usePasswordlessPoll, type StartedLogin } from '../hooks/usePasswordlessPoll';
@@ -88,7 +88,7 @@ export default function Login() {
   }
 
   return (
-    <AuthCard icon={Shield} title="Bem-vindo de volta" subtitle="Acesse sua conta Sentinel ID">
+    <AuthCard title="Bem-vindo de volta" subtitle="Acesse sua conta Sentinel ID">
       <form onSubmit={handleLogin} className="space-y-4">
         {error && <Alert>{error}</Alert>}
         <Field label="E-mail" icon={Mail} type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="seu@email.com" autoComplete="username" required />
