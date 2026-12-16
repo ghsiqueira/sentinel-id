@@ -3,7 +3,9 @@ import 'package:google_fonts/google_fonts.dart';
 
 import 'screens/audit_logs_screen.dart';
 import 'screens/dashboard_screen.dart';
+import 'screens/forgot_password_screen.dart';
 import 'screens/login_screen.dart';
+import 'screens/register_screen.dart';
 import 'screens/sessions_screen.dart';
 import 'services/api_service.dart';
 
@@ -35,6 +37,8 @@ class SentinelApp extends StatelessWidget {
       home: loggedIn ? const DashboardScreen() : const LoginScreen(),
       routes: {
         '/login': (context) => const LoginScreen(),
+        '/register': (context) => const RegisterScreen(),
+        '/forgot-password': (context) => const ForgotPasswordScreen(),
         '/dashboard': (context) => const DashboardScreen(),
         '/audit-logs': (context) => const AuditLogsScreen(),
         '/sessions': (context) => const SessionsScreen(),

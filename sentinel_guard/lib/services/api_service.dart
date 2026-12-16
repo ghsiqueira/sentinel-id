@@ -36,7 +36,8 @@ class ApiService {
     BaseOptions(
       baseUrl: _baseUrl,
       connectTimeout: const Duration(seconds: 10),
-      receiveTimeout: const Duration(seconds: 10),
+      // A hospedagem gratuita segura a requisição por cerca de 1 min ao acordar.
+      receiveTimeout: const Duration(seconds: 90),
       headers: {
         'User-Agent': 'SentinelGuard/1.0 (${Platform.operatingSystem})',
       },
