@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 
 import '../services/api_service.dart';
+import '../widgets/auth_page.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -27,6 +27,7 @@ class _LoginScreenState extends State<LoginScreen> {
   }
 
   Future<void> _submit() async {
+    if (_isLoading) return;
     setState(() {
       _isLoading = true;
       _error = null;
@@ -56,120 +57,67 @@ class _LoginScreenState extends State<LoginScreen> {
     }
   }
 
-  Widget _field(
-    TextEditingController controller,
-    String label,
-    IconData icon, {
-    bool obscure = false,
-    TextInputType? keyboard,
-    required String autofill,
-  }) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 16),
-      child: TextField(
-        controller: controller,
-        obscureText: obscure,
-        keyboardType: keyboard,
-        autocorrect: false,
-        autofillHints: [autofill],
-        onSubmitted: (_) => _isLoading ? null : _submit(),
-        decoration: InputDecoration(
-          labelText: label,
-          prefixIcon: Icon(icon, color: Colors.blue),
-          border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
-          filled: true,
-          fillColor: Colors.blue.withValues(alpha: 0.05),
-        ),
-      ),
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     final needsCode = _mfaToken != null;
-    return Scaffold(
-      body: Center(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(32),
-          child: AutofillGroup(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                const Icon(Icons.shield_moon, size: 80, color: Colors.blue),
-                const SizedBox(height: 16),
-                Text(
-                  'SENTINEL ID',
-                  textAlign: TextAlign.center,
-                  style: GoogleFonts.jetBrainsMono(
-                    fontSize: 28,
-                    fontWeight: FontWeight.bold,
-                    letterSpacing: 2,
-                  ),
-                ),
-                const SizedBox(height: 8),
-                Text(
-                  needsCode
-                      ? 'Digite o código do autenticador ou um código de recuperação'
-                      : 'Seu celular é a sua chave',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(color: Colors.blue[200]),
-                ),
-                const SizedBox(height: 48),
-                if (needsCode)
-                  _field(
-                    _code,
-                    'Código',
-                    Icons.pin_outlined,
-                    autofill: AutofillHints.oneTimeCode,
-                  )
-                else ...[
-                  _field(
-                    _email,
-                    'E-mail',
-                    Icons.email_outlined,
-                    keyboard: TextInputType.emailAddress,
-                    autofill: AutofillHints.username,
-                  ),
-                  _field(
-                    _password,
-                    'Senha',
-                    Icons.lock_outline,
-                    obscure: true,
-                    autofill: AutofillHints.password,
-                  ),
-                ],
-                if (_error != null)
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: 16),
-                    child: Text(
-                      _error!,
-                      textAlign: TextAlign.center,
-                      style: const TextStyle(color: Colors.redAccent),
-                    ),
-                  ),
-                SizedBox(
-                  height: 56,
-                  child: FilledButton(
-                    onPressed: _isLoading ? null : _submit,
-                    child: _isLoading
-                        ? const CircularProgressIndicator()
-                        : Text(needsCode ? 'Confirmar' : 'Entrar'),
-                  ),
-                ),
-                if (needsCode)
-                  TextButton(
-                    onPressed: () => setState(() {
-                      _mfaToken = null;
-                      _error = null;
-                      _code.clear();
-                    }),
-                    child: const Text('Voltar'),
-                  ),
-              ],
-            ),
-          ),
-        ),
-      ),
+    return AuthPage(
+      subtitle: needsCode
+          ? 'Digite o código do autenticador ou um código de recuperação'
+          : 'Seu celular é a sua chave',
+      action: needsCode ? 'Confirmar' : 'Entrar',
+      onSubmit: _submit,
+      loading: _isLoading,
+      error: _error,
+      footer: needsCode
+          ? [
+              TextButton(
+                onPressed: () => setState(() {
+                  _mfaToken = null;
+                  _error = null;
+                  _code.clear();
+                }),
+                child: const Text('Voltar'),
+              ),
+            ]
+          : [
+              const SizedBox(height: 8),
+              TextButton(
+                onPressed: () =>
+                    Navigator.pushNamed(context, '/forgot-password'),
+                child: const Text('Esqueci minha senha'),
+              ),
+              TextButton(
+                onPressed: () => Navigator.pushNamed(context, '/register'),
+                child: const Text('Não tem uma conta? Cadastre-se'),
+              ),
+            ],
+      children: needsCode
+          ? [
+              AuthField(
+                controller: _code,
+                label: 'Código',
+                icon: Icons.pin_outlined,
+                autofill: AutofillHints.oneTimeCode,
+                onSubmitted: _submit,
+              ),
+            ]
+          : [
+              AuthField(
+                controller: _email,
+                label: 'E-mail',
+                icon: Icons.email_outlined,
+                keyboard: TextInputType.emailAddress,
+                autofill: AutofillHints.username,
+              ),
+              AuthField(
+                controller: _password,
+                label: 'Senha',
+                icon: Icons.lock_outline,
+                obscure: true,
+                autofill: AutofillHints.password,
+                onSubmitted: _submit,
+              ),
+            ],
     );
   }
 }
