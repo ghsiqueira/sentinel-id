@@ -127,7 +127,7 @@ export default function Login() {
         </div>
       </form>
       <p className="mt-6 text-center">
-        <Link to="/register" className="text-slate-400 hover:text-white text-sm transition-colors">
+        <Link to={`/register?${params}`} className="text-slate-400 hover:text-white text-sm transition-colors">
           Não tem uma conta? <span className="text-blue-500">Cadastre-se</span>
         </Link>
       </p>

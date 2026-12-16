@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { CheckCircle, FileText, Lock, Mail, User, UserPlus } from 'lucide-react';
 import api, { errorMessage } from '../services/api';
 import { Alert, AuthCard, Button, Field } from '../components/ui';
@@ -13,6 +13,7 @@ function formatCPF(value: string) {
 
 export default function Register() {
   const navigate = useNavigate();
+  const [params] = useSearchParams();
   const [form, setForm] = useState({ full_name: '', email: '', cpf: '', password: '' });
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
@@ -23,7 +24,7 @@ export default function Register() {
     setLoading(true);
     try {
       await api.post('/auth/register', form);
-      navigate('/login');
+      navigate(`/login?${params}`);
     } catch (err) {
       setError(errorMessage(err));
     } finally {
@@ -47,7 +48,7 @@ export default function Register() {
         </Button>
       </form>
       <p className="mt-6 text-center">
-        <Link to="/login" className="text-slate-400 hover:text-white text-sm transition-colors">
+        <Link to={`/login?${params}`} className="text-slate-400 hover:text-white text-sm transition-colors">
           Já tem uma conta? <span className="text-blue-500">Faça login</span>
         </Link>
       </p>
