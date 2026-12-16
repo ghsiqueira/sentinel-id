@@ -58,6 +58,10 @@ func revokeAll(ctx context.Context, tx pgx.Tx, userID uuid.UUID) error {
 	if _, err := tx.Exec(ctx, `DELETE FROM login_requests WHERE user_id = $1`, userID); err != nil {
 		return err
 	}
+	// Sem sessão, o celular não deve mais receber avisos; ele se registra de novo ao entrar.
+	if _, err := tx.Exec(ctx, `UPDATE trusted_devices SET push_token = NULL WHERE user_id = $1`, userID); err != nil {
+		return err
+	}
 	_, err := tx.Exec(ctx, `DELETE FROM sessions WHERE user_id = $1`, userID)
 	return err
 }

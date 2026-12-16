@@ -7,6 +7,7 @@ import (
 	"sentinel-id/internal/controllers"
 	"sentinel-id/internal/mail"
 	"sentinel-id/internal/middlewares"
+	"sentinel-id/internal/push"
 	"sentinel-id/internal/ratelimit"
 	"sentinel-id/internal/repositories"
 	"sentinel-id/internal/security"
@@ -35,10 +36,15 @@ func New(cfg config.Config, db *pgxpool.Pool, rdb *redis.Client) (*gin.Engine, e
 	if err != nil {
 		return nil, err
 	}
+	sender, err := push.New(cfg.FirebaseAccount, cfg.FCMURL)
+	if err != nil {
+		return nil, err
+	}
 	repo := repositories.New(db)
 	c := &controllers.Controller{Issuer: cfg.IssuerURL, Service: &services.Service{
 		Repo: repo, Tokens: tokens, Box: box, Limiter: &ratelimit.Limiter{RDB: rdb}, GeoIP: cfg.GeoIPEnabled,
 		Mailer: &mail.Mailer{URL: cfg.BrevoURL, APIKey: cfg.BrevoAPIKey, From: cfg.MailFrom}, WebURL: cfg.IssuerURL,
+		Push: sender,
 	}}
 
 	r := gin.New()
@@ -95,6 +101,7 @@ func New(cfg config.Config, db *pgxpool.Pool, rdb *redis.Client) (*gin.Engine, e
 	users.POST("/mfa/disable", c.DisableMFA)
 	users.PUT("/trusted-device", c.TrustDevice)
 	users.DELETE("/trusted-device", c.RemoveTrustedDevice)
+	users.PUT("/trusted-device/push-token", c.SetPushToken)
 	users.GET("/login-requests/pending", c.PendingPrompt)
 	users.GET("/login-requests/:id", c.GetLoginRequest)
 	users.POST("/login-requests/:id/approve", c.ApproveLogin)

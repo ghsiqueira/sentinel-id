@@ -33,9 +33,16 @@ class DeviceKey {
     return DeviceKey._(keyPair, base64Encode(publicKey.bytes));
   }
 
-  Future<String> signApproval(LoginRequest request) async {
+  Future<String> signApproval(LoginRequest request) =>
+      _sign(request.approvalMessage);
+
+  /// Precisa ser idêntica a services.PushTokenMessage, no backend.
+  Future<String> signPushToken(String token) =>
+      _sign('sentinel-push-token:v1:$token');
+
+  Future<String> _sign(String message) async {
     final signature = await _algorithm.sign(
-      utf8.encode(request.approvalMessage),
+      utf8.encode(message),
       keyPair: _keyPair,
     );
     return base64Encode(signature.bytes);

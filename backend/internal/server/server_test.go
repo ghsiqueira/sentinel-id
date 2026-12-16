@@ -35,6 +35,7 @@ type env struct {
 	h     http.Handler
 	db    *pgxpool.Pool
 	mails chan body
+	fcm   *fakeFCM
 }
 
 type body = map[string]any
@@ -90,12 +91,14 @@ func setup(t *testing.T) *env {
 	}))
 	t.Cleanup(brevo.Close)
 
+	fcm := newFakeFCM(t)
 	h, err := New(config.Config{JWTSecret: "segredo-de-teste", IssuerURL: "https://id.test",
-		BrevoURL: brevo.URL, BrevoAPIKey: "teste", MailFrom: "id@test.com"}, db, rdb)
+		BrevoURL: brevo.URL, BrevoAPIKey: "teste", MailFrom: "id@test.com",
+		FCMURL: fcm.URL, FirebaseAccount: fcm.account}, db, rdb)
 	if err != nil {
 		t.Fatal(err)
 	}
-	return &env{t, h, db, mails}
+	return &env{t, h, db, mails, fcm}
 }
 
 func clearLimits(t *testing.T, rdb *redis.Client) {

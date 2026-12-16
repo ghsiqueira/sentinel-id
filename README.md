@@ -70,7 +70,9 @@ O [`render.yaml`](render.yaml) descreve o serviço no Render; o Postgres fica no
 
 1. No Neon, crie um projeto em *AWS US East (N. Virginia)* e copie o endereço de conexão.
 2. No Render, escolha **New > Blueprint**, aponte para este repositório e preencha `DATABASE_URL`, `BREVO_API_KEY` e `MAIL_FROM`.
-3. Compile o app com o endereço que o Render der: `flutter build apk --release --dart-define=API_URL=https://SEU-SERVICO.onrender.com/api`.
+3. Compile o app com o endereço que o Render der: copie `sentinel_guard/app.env.example.json` para `app.env.json`, preencha e rode `flutter build apk --release --dart-define-from-file=app.env.json`.
+
+Para avisos de login com o app fechado, crie um projeto no Firebase com um app Android `com.ghsiqueira.sentinelguard`. Os dados do `google-services.json` vão no `app.env.json`, e o JSON da conta de serviço vai na variável `FIREBASE_SERVICE_ACCOUNT` do Render.
 
 No plano gratuito, o serviço dorme após 15 minutos sem uso e leva cerca de 1 minuto para acordar.
 
@@ -112,7 +114,7 @@ Os testes de integração do backend rodam quando `TEST_DATABASE_URL` e `TEST_RE
 
 - O navegador guarda os tokens em `localStorage`, protegido por uma CSP restrita. Cookies `HttpOnly` seriam mais fortes contra XSS.
 - A chave do celular fica no armazenamento seguro do sistema, mas é usada pelo app; não é uma chave presa ao hardware.
-- O app consulta os pedidos a cada 3 s enquanto está aberto; não há notificação push.
+- Os avisos com o app fechado dependem do Firebase e só existem no Android.
 - Não há confirmação de e-mail no cadastro.
 - O cadastro informa quando o e-mail ou CPF já existe.
 - TOTP depende do relógio do servidor. No Docker Desktop ele pode atrasar depois que o computador dorme; reiniciar o Docker resolve.

@@ -43,3 +43,7 @@ app.*.map.json
 /android/app/debug
 /android/app/profile
 /android/app/release
+
+# Endereço da API e dados do Firebase usados na compilação
+/app.env.json
+google-services.json

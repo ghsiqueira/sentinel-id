@@ -9,6 +9,7 @@ import '../formatters.dart';
 import '../models/login_request.dart';
 import '../services/api_service.dart';
 import '../services/device_key.dart';
+import '../services/push.dart';
 import '../widgets/common.dart';
 import 'qr_scanner_screen.dart';
 
@@ -68,6 +69,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
         _trusted = _profile!['trusted_device']?['public_key'] == key.publicKey;
         _error = null;
       });
+      if (_trusted) unawaited(Push.register());
     } catch (e) {
       if (mounted) setState(() => _error = errorMessage(e));
     }
