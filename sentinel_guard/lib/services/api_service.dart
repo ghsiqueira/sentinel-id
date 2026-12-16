@@ -1,8 +1,11 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+
+import 'push.dart';
 
 final GlobalKey<NavigatorState> navigatorKey = GlobalKey<NavigatorState>();
 
@@ -118,6 +121,7 @@ class ApiService {
 
   /// Apaga só os tokens: a chave do aparelho continua valendo no próximo login.
   Future<void> endSession() async {
+    unawaited(Push.forget());
     await _storage.delete(key: 'access_token');
     await _storage.delete(key: 'refresh_token');
     navigatorKey.currentState?.pushNamedAndRemoveUntil('/login', (_) => false);

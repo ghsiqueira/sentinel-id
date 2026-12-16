@@ -122,6 +122,18 @@ definitions:
     required:
     - email
     type: object
+  controllers.PushTokenInput:
+    properties:
+      signature:
+        description: Ed25519 em base64
+        type: string
+      token:
+        maxLength: 4096
+        type: string
+    required:
+    - signature
+    - token
+    type: object
   controllers.RefreshInput:
     properties:
       refresh_token:
@@ -986,6 +998,27 @@ paths:
       security:
       - Bearer: []
       summary: Registrar a chave pública do celular de confiança
+      tags:
+      - passwordless
+  /users/trusted-device/push-token:
+    put:
+      parameters:
+      - description: Token do Firebase assinado pelo celular
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/controllers.PushTokenInput'
+      responses:
+        "204":
+          description: No Content
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/controllers.ErrorResponse'
+      security:
+      - Bearer: []
+      summary: Registrar onde o celular de confiança recebe avisos
       tags:
       - passwordless
 securityDefinitions:

@@ -44,7 +44,7 @@ func (r *UserRepository) ByID(ctx context.Context, id uuid.UUID) (*models.User, 
 
 func (r *UserRepository) SetTrustedDevice(ctx context.Context, userID uuid.UUID, name string, key []byte) error {
 	_, err := r.DB.Exec(ctx, `INSERT INTO trusted_devices (user_id, name, public_key) VALUES ($1, $2, $3)
-		ON CONFLICT (user_id) DO UPDATE SET name = $2, public_key = $3, created_at = NOW()`, userID, name, key)
+		ON CONFLICT (user_id) DO UPDATE SET name = $2, public_key = $3, created_at = NOW(), push_token = NULL`, userID, name, key)
 	return err
 }
 
@@ -56,6 +56,21 @@ func (r *UserRepository) TrustedDevice(ctx context.Context, userID uuid.UUID) (*
 		return nil, translate(err)
 	}
 	return &d, nil
+}
+
+func (r *UserRepository) SetPushToken(ctx context.Context, userID uuid.UUID, token string) error {
+	return affected(r.DB.Exec(ctx, `UPDATE trusted_devices SET push_token = $2 WHERE user_id = $1`, userID, token))
+}
+
+func (r *UserRepository) PushToken(ctx context.Context, userID uuid.UUID) (token string, err error) {
+	err = translate(r.DB.QueryRow(ctx, `SELECT push_token FROM trusted_devices WHERE user_id = $1 AND push_token IS NOT NULL`, userID).Scan(&token))
+	return
+}
+
+// ForgetPushToken só apaga o token que falhou, nunca um que o app tenha acabado de registrar.
+func (r *UserRepository) ForgetPushToken(ctx context.Context, userID uuid.UUID, token string) error {
+	_, err := r.DB.Exec(ctx, `UPDATE trusted_devices SET push_token = NULL WHERE user_id = $1 AND push_token = $2`, userID, token)
+	return err
 }
 
 func (r *UserRepository) RemoveTrustedDevice(ctx context.Context, userID uuid.UUID) error {

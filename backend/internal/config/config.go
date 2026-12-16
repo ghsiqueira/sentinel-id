@@ -12,17 +12,19 @@ import (
 )
 
 type Config struct {
-	DatabaseURL    string
-	RedisURL       string
-	JWTSecret      string
-	Port           string
-	IssuerURL      string
-	WebDir         string
-	ClientIPHeader string
-	GeoIPEnabled   bool
-	BrevoURL       string
-	BrevoAPIKey    string
-	MailFrom       string
+	DatabaseURL     string
+	RedisURL        string
+	JWTSecret       string
+	Port            string
+	IssuerURL       string
+	WebDir          string
+	ClientIPHeader  string
+	GeoIPEnabled    bool
+	BrevoURL        string
+	BrevoAPIKey     string
+	MailFrom        string
+	FCMURL          string
+	FirebaseAccount string
 }
 
 func env(key, fallback string) string {
@@ -59,11 +61,13 @@ func Load() (Config, error) {
 		IssuerURL: strings.TrimRight(env("ISSUER_URL", env("RENDER_EXTERNAL_URL", "http://localhost:3000")), "/"),
 		WebDir:    env("WEB_DIR", ""),
 		// Só defina atrás de um proxy que sempre sobrescreve este cabeçalho.
-		ClientIPHeader: env("CLIENT_IP_HEADER", ""),
-		GeoIPEnabled:   env("GEOIP_ENABLED", "true") == "true",
-		BrevoURL:       env("BREVO_URL", "https://api.brevo.com/v3/smtp/email"),
-		BrevoAPIKey:    env("BREVO_API_KEY", ""),
-		MailFrom:       env("MAIL_FROM", ""),
+		ClientIPHeader:  env("CLIENT_IP_HEADER", ""),
+		GeoIPEnabled:    env("GEOIP_ENABLED", "true") == "true",
+		BrevoURL:        env("BREVO_URL", "https://api.brevo.com/v3/smtp/email"),
+		BrevoAPIKey:     env("BREVO_API_KEY", ""),
+		MailFrom:        env("MAIL_FROM", ""),
+		FCMURL:          env("FCM_URL", "https://fcm.googleapis.com"),
+		FirebaseAccount: env("FIREBASE_SERVICE_ACCOUNT", ""),
 	}
 
 	if host := env("DB_HOST", ""); host != "" {

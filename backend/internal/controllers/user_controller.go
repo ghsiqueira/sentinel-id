@@ -37,6 +37,11 @@ type TrustedDeviceInput struct {
 	Password  string `json:"password" binding:"required,max=128"`
 }
 
+type PushTokenInput struct {
+	Token     string `json:"token" binding:"required,max=4096"`
+	Signature string `json:"signature" binding:"required"` // Ed25519 em base64
+}
+
 type ApproveInput struct {
 	Signature string `json:"signature" binding:"required"` // Ed25519 em base64
 }
@@ -162,6 +167,21 @@ func (c *Controller) TrustDevice(ctx *gin.Context) {
 // @Router   /users/trusted-device [delete]
 func (c *Controller) RemoveTrustedDevice(ctx *gin.Context) {
 	respond(ctx, http.StatusNoContent, nil, c.Service.RemoveTrustedDevice(ctx.Request.Context(), userID(ctx), client(ctx)))
+}
+
+// @Summary  Registrar onde o celular de confiança recebe avisos
+// @Tags     passwordless
+// @Security Bearer
+// @Param    body body PushTokenInput true "Token do Firebase assinado pelo celular"
+// @Success  204
+// @Failure  403 {object} ErrorResponse
+// @Router   /users/trusted-device/push-token [put]
+func (c *Controller) SetPushToken(ctx *gin.Context) {
+	var in PushTokenInput
+	if !bind(ctx, &in) {
+		return
+	}
+	respond(ctx, http.StatusNoContent, nil, c.Service.SetPushToken(ctx.Request.Context(), userID(ctx), in.Token, in.Signature))
 }
 
 // @Summary  Aviso de login pendente para o celular (204 se não houver)

@@ -10,6 +10,7 @@ import (
 	"net/url"
 	"sentinel-id/internal/mail"
 	"sentinel-id/internal/models"
+	"sentinel-id/internal/push"
 	"sentinel-id/internal/ratelimit"
 	"sentinel-id/internal/repositories"
 	"sentinel-id/internal/security"
@@ -28,6 +29,7 @@ type Service struct {
 	GeoIP   bool
 	Mailer  *mail.Mailer
 	WebURL  string
+	Push    *push.Sender // nil desliga os avisos
 }
 
 // Client identifica quem fez a requisição.

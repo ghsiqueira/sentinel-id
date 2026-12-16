@@ -997,6 +997,41 @@ const docTemplate = `{
                     }
                 }
             }
+        },
+        "/users/trusted-device/push-token": {
+            "put": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "tags": [
+                    "passwordless"
+                ],
+                "summary": "Registrar onde o celular de confiança recebe avisos",
+                "parameters": [
+                    {
+                        "description": "Token do Firebase assinado pelo celular",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/controllers.PushTokenInput"
+                        }
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "No Content"
+                    },
+                    "403": {
+                        "description": "Forbidden",
+                        "schema": {
+                            "$ref": "#/definitions/controllers.ErrorResponse"
+                        }
+                    }
+                }
+            }
         }
     },
     "definitions": {
@@ -1180,6 +1215,23 @@ const docTemplate = `{
             "properties": {
                 "email": {
                     "type": "string"
+                }
+            }
+        },
+        "controllers.PushTokenInput": {
+            "type": "object",
+            "required": [
+                "signature",
+                "token"
+            ],
+            "properties": {
+                "signature": {
+                    "description": "Ed25519 em base64",
+                    "type": "string"
+                },
+                "token": {
+                    "type": "string",
+                    "maxLength": 4096
                 }
             }
         },

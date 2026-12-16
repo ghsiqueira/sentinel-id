@@ -36,3 +36,7 @@ tmp/
 node_modules/
 build/
 .neon
+
+# Contas de serviço do Google
+*firebase-adminsdk*.json
+google-services.json

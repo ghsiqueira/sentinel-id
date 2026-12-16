@@ -5,8 +5,10 @@ import (
 	"crypto/ed25519"
 	"encoding/base64"
 	"errors"
+	"log"
 	"net/http"
 	"sentinel-id/internal/models"
+	"sentinel-id/internal/push"
 	"sentinel-id/internal/repositories"
 	"sentinel-id/internal/security"
 	"strings"
@@ -17,7 +19,10 @@ import (
 
 const loginRequestTTL = 2 * time.Minute
 
-var errRequest = fail(http.StatusNotFound, "request_not_found", "Pedido de login expirado ou já respondido")
+var (
+	errRequest   = fail(http.StatusNotFound, "request_not_found", "Pedido de login expirado ou já respondido")
+	errUntrusted = fail(http.StatusForbidden, "untrusted_device", "Este aparelho não é o dispositivo de confiança da conta")
+)
 
 // ApprovalMessage é o texto exato que o celular assina para liberar um login.
 func ApprovalMessage(id uuid.UUID, challenge string) []byte {
@@ -55,7 +60,48 @@ func (s *Service) StartPrompt(ctx context.Context, email string, c Client) (*Sta
 	} else if !errors.Is(err, repositories.ErrNotFound) {
 		return nil, err
 	}
-	return s.startRequest(ctx, models.KindPrompt, userID, c)
+	started, err := s.startRequest(ctx, models.KindPrompt, userID, c)
+	if err == nil && userID != nil && s.Push != nil {
+		// Em segundo plano: o tempo de resposta não pode revelar se a conta existe.
+		go s.notifyLogin(context.WithoutCancel(ctx), *userID)
+	}
+	return started, err
+}
+
+func (s *Service) notifyLogin(ctx context.Context, userID uuid.UUID) {
+	ctx, cancel := context.WithTimeout(ctx, 20*time.Second)
+	defer cancel()
+	token, err := s.Repo.Users.PushToken(ctx, userID)
+	if errors.Is(err, repositories.ErrNotFound) {
+		return
+	}
+	if err == nil {
+		err = s.Push.Send(ctx, push.Message{
+			Token: token, Title: "É você tentando entrar?", Body: "Toque para conferir e aprovar ou bloquear.",
+		}, loginRequestTTL)
+	}
+	if errors.Is(err, push.ErrUnregistered) {
+		err = s.Repo.Users.ForgetPushToken(ctx, userID, token)
+	}
+	if err != nil {
+		log.Printf("aviso de login não enviado: %v", err)
+	}
+}
+
+// PushTokenMessage é o texto que o celular assina para registrar onde recebe avisos.
+func PushTokenMessage(token string) []byte { return []byte("sentinel-push-token:v1:" + token) }
+
+// SetPushToken exige a chave do celular de confiança, para uma sessão roubada não desviar os avisos.
+func (s *Service) SetPushToken(ctx context.Context, userID uuid.UUID, token, signature string) error {
+	device, err := s.Repo.Users.TrustedDevice(ctx, userID)
+	if err != nil {
+		return orNotFound(err, errUntrusted)
+	}
+	sig, err := base64.StdEncoding.DecodeString(signature)
+	if err != nil || !ed25519.Verify(device.PublicKey, PushTokenMessage(token), sig) {
+		return errUntrusted
+	}
+	return orNotFound(s.Repo.Users.SetPushToken(ctx, userID, token), errUntrusted)
 }
 
 func (s *Service) startRequest(ctx context.Context, kind string, userID *uuid.UUID, c Client) (*StartedLogin, error) {
@@ -94,15 +140,14 @@ func (s *Service) Approve(ctx context.Context, id string, userID uuid.UUID, sign
 	if err != nil {
 		return err
 	}
-	untrusted := fail(http.StatusForbidden, "untrusted_device", "Este aparelho não é o dispositivo de confiança da conta")
 	device, err := s.Repo.Users.TrustedDevice(ctx, userID)
 	if err != nil {
-		return orNotFound(err, untrusted)
+		return orNotFound(err, errUntrusted)
 	}
 	sig, err := base64.StdEncoding.DecodeString(signature)
 	if err != nil || !ed25519.Verify(device.PublicKey, ApprovalMessage(q.ID, q.Challenge), sig) {
 		s.audit(ctx, userID, "LOGIN_APPROVAL_FAILED", c, map[string]string{"reason": "invalid_signature"})
-		return untrusted
+		return errUntrusted
 	}
 	if err := s.Repo.LoginRequests.Decide(ctx, q.ID, userID, models.StatusApproved); err != nil {
 		return orNotFound(err, errRequest)
