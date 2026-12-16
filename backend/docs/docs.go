@@ -237,6 +237,67 @@ const docTemplate = `{
                 }
             }
         },
+        "/auth/passkey/init": {
+            "post": {
+                "tags": [
+                    "passkeys"
+                ],
+                "summary": "Iniciar login com passkey",
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/services.PasskeyCeremony"
+                        }
+                    },
+                    "429": {
+                        "description": "Too Many Requests",
+                        "schema": {
+                            "$ref": "#/definitions/controllers.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/auth/passkey/login": {
+            "post": {
+                "tags": [
+                    "passkeys"
+                ],
+                "summary": "Entrar com passkey; dispensa senha e segundo fator",
+                "parameters": [
+                    {
+                        "description": "Resposta do navegador",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/controllers.PasskeyLoginInput"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/services.TokenPair"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/controllers.ErrorResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/controllers.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
         "/auth/password/forgot": {
             "post": {
                 "description": "A resposta é a mesma quando o e-mail não tem conta.",
@@ -878,6 +939,140 @@ const docTemplate = `{
                 }
             }
         },
+        "/users/passkeys": {
+            "get": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "tags": [
+                    "passkeys"
+                ],
+                "summary": "Listar passkeys",
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "type": "array",
+                            "items": {
+                                "$ref": "#/definitions/models.Passkey"
+                            }
+                        }
+                    }
+                }
+            },
+            "post": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "tags": [
+                    "passkeys"
+                ],
+                "summary": "Concluir o cadastro de uma passkey",
+                "parameters": [
+                    {
+                        "description": "Resposta do navegador",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/controllers.AddPasskeyInput"
+                        }
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "No Content"
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/controllers.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/users/passkeys/init": {
+            "post": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "tags": [
+                    "passkeys"
+                ],
+                "summary": "Iniciar o cadastro de uma passkey",
+                "parameters": [
+                    {
+                        "description": "Senha atual",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/controllers.PasswordInput"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/services.PasskeyCeremony"
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden",
+                        "schema": {
+                            "$ref": "#/definitions/controllers.ErrorResponse"
+                        }
+                    },
+                    "429": {
+                        "description": "Too Many Requests",
+                        "schema": {
+                            "$ref": "#/definitions/controllers.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/users/passkeys/{id}": {
+            "delete": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "tags": [
+                    "passkeys"
+                ],
+                "summary": "Remover uma passkey",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "ID da passkey",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "No Content"
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "$ref": "#/definitions/controllers.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
         "/users/revoke-all": {
             "post": {
                 "security": [
@@ -1035,6 +1230,27 @@ const docTemplate = `{
         }
     },
     "definitions": {
+        "controllers.AddPasskeyInput": {
+            "type": "object",
+            "required": [
+                "ceremony_id",
+                "credential",
+                "name"
+            ],
+            "properties": {
+                "ceremony_id": {
+                    "type": "string"
+                },
+                "credential": {
+                    "description": "RegistrationResponseJSON",
+                    "type": "object"
+                },
+                "name": {
+                    "type": "string",
+                    "maxLength": 100
+                }
+            }
+        },
         "controllers.ApproveInput": {
             "type": "object",
             "required": [
@@ -1160,6 +1376,22 @@ const docTemplate = `{
                 },
                 "mfa_token": {
                     "type": "string"
+                }
+            }
+        },
+        "controllers.PasskeyLoginInput": {
+            "type": "object",
+            "required": [
+                "ceremony_id",
+                "credential"
+            ],
+            "properties": {
+                "ceremony_id": {
+                    "type": "string"
+                },
+                "credential": {
+                    "description": "AuthenticationResponseJSON",
+                    "type": "object"
                 }
             }
         },
@@ -1395,6 +1627,23 @@ const docTemplate = `{
                 }
             }
         },
+        "models.Passkey": {
+            "type": "object",
+            "properties": {
+                "created_at": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "last_used_at": {
+                    "type": "string"
+                },
+                "name": {
+                    "type": "string"
+                }
+            }
+        },
         "models.TrustedDevice": {
             "type": "object",
             "properties": {
@@ -1541,6 +1790,15 @@ const docTemplate = `{
                 "token_type": {
                     "type": "string"
                 }
+            }
+        },
+        "services.PasskeyCeremony": {
+            "type": "object",
+            "properties": {
+                "ceremony_id": {
+                    "type": "string"
+                },
+                "options": {}
             }
         },
         "services.Profile": {

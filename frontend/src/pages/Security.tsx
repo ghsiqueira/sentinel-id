@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import QRCode from 'react-qr-code';
-import { KeyRound, Lock, Smartphone } from 'lucide-react';
+import { Fingerprint, KeyRound, Lock, Smartphone, Tag } from 'lucide-react';
 import api, { errorMessage } from '../services/api';
+import { describeDevice } from '../services/device';
+import { addPasskey, passkeyError, passkeysSupported } from '../services/passkey';
 import { Alert, Button, Card, Field, Loading } from '../components/ui';
 
 interface Profile {
@@ -33,6 +35,9 @@ export default function Security() {
   return (
     <div className="space-y-8">
       {error && <Alert>{error}</Alert>}
+      <Card title="Passkeys" icon={Fingerprint}>
+        <Passkeys />
+      </Card>
       <Card title="Verificação em duas etapas" icon={KeyRound}>
         <div className="p-6"><TwoFactor enabled={profile.mfa_enabled} onChange={load} /></div>
       </Card>
@@ -52,6 +57,87 @@ export default function Security() {
         </div>
       </Card>
     </div>
+  );
+}
+
+interface Passkey {
+  id: string;
+  name: string;
+  created_at: string;
+  last_used_at: string | null;
+}
+
+const date = (value: string) => new Date(value).toLocaleString('pt-BR');
+
+function Passkeys() {
+  const [passkeys, setPasskeys] = useState<Passkey[]>([]);
+  const [name, setName] = useState(() => describeDevice(navigator.userAgent).name);
+  const [password, setPassword] = useState('');
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
+
+  const load = useCallback(() => {
+    api.get<Passkey[]>('/users/passkeys').then(({ data }) => setPasskeys(data)).catch((err) => setError(errorMessage(err)));
+  }, []);
+  useEffect(load, [load]);
+
+  async function attempt(action: () => Promise<unknown>) {
+    setError('');
+    setBusy(true);
+    try {
+      await action();
+      load();
+    } catch (err) {
+      setError(passkeyError(err));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  function add(e: FormEvent) {
+    e.preventDefault();
+    attempt(async () => {
+      await addPasskey(name, password);
+      setPassword('');
+    });
+  }
+
+  function remove(passkey: Passkey) {
+    if (!window.confirm(`Remover a passkey "${passkey.name}"? Ela não servirá mais para entrar.`)) return;
+    attempt(() => api.delete(`/users/passkeys/${passkey.id}`));
+  }
+
+  return (
+    <>
+      {passkeys.length > 0 && (
+        <ul className="divide-y divide-slate-800 border-b border-slate-800">
+          {passkeys.map((passkey) => (
+            <li key={passkey.id} className="px-6 py-4 flex flex-col sm:flex-row justify-between sm:items-center gap-4">
+              <div>
+                <p className="text-white font-semibold">{passkey.name}</p>
+                <p className="text-sm text-slate-400">
+                  Criada em {date(passkey.created_at)} · {passkey.last_used_at ? `Último uso em ${date(passkey.last_used_at)}` : 'Nunca usada'}
+                </p>
+              </div>
+              <Button variant="danger" disabled={busy} onClick={() => remove(passkey)}>Remover</Button>
+            </li>
+          ))}
+        </ul>
+      )}
+      <div className="p-6 space-y-4">
+        <p className="text-sm text-slate-400">Entre com a digital, o rosto ou o PIN do aparelho, sem senha nem código.</p>
+        {error && <Alert>{error}</Alert>}
+        {passkeysSupported ? (
+          <form onSubmit={add} className="space-y-4 max-w-md">
+            <Field label="Nome" icon={Tag} value={name} onChange={(e) => setName(e.target.value)} maxLength={100} required />
+            <Field label="Senha atual" icon={Lock} type="password" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="current-password" required />
+            <Button type="submit" disabled={busy}>Adicionar passkey</Button>
+          </form>
+        ) : (
+          <p className="text-sm text-slate-400">Este navegador não aceita passkeys.</p>
+        )}
+      </div>
+    </>
   );
 }
 

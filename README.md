@@ -11,6 +11,7 @@ Provedor de identidade com login sem senha: o celular assina a aprovação de ca
 ## O que faz
 
 - **Login sem senha**, por QR Code ou aviso no celular, confirmado com biometria e assinado com Ed25519.
+- **Passkeys**, com a digital, o rosto ou o PIN do aparelho, sem digitar nem o e-mail.
 - **Senha + TOTP**, com códigos de recuperação, e nova senha por link no e-mail (via Brevo).
 - **Sessões revogáveis na hora**, uma a uma ou todas de uma vez (*kill switch*).
 - **Provedor OpenID Connect**: authorization code com PKCE, ID tokens ES256, discovery e JWKS.
@@ -105,6 +106,7 @@ Os testes de integração do backend rodam quando `TEST_DATABASE_URL` e `TEST_RE
 - **Senhas** com Argon2id; **refresh tokens**, códigos e segredos de aplicação só em hash; **segredo TOTP** cifrado com AES-GCM.
 - **Refresh token de uso único.** Se um já trocado reaparece, a sessão é derrubada.
 - **Aprovar exige a chave do celular.** Ter uma sessão aberta não basta, e trocar o celular pede a senha.
+- **A passkey dispensa o segundo fator**, porque já exige o aparelho e a biometria ou o PIN. Cadastrar uma pede a senha, e cada desafio vale uma única resposta.
 - **O QR não carrega o segredo que recebe a sessão**: fotografá-lo não serve para entrar.
 - **Tentativas limitadas** por IP e conta, no Redis. `X-Forwarded-For` é ignorado; atrás de um proxy, `CLIENT_IP_HEADER` diz qual cabeçalho ele garante.
 - **O login e a recuperação de senha não revelam** se um e-mail tem conta.
@@ -112,6 +114,8 @@ Os testes de integração do backend rodam quando `TEST_DATABASE_URL` e `TEST_RE
 
 ### Limitações conhecidas
 
+- Passkeys ficam presas ao domínio de `ISSUER_URL`: mudar de domínio exige cadastrá-las de novo, e elas não funcionam quando ele é um IP.
+- Redefinir a senha não remove as passkeys; confira a lista na aba Segurança.
 - O navegador guarda os tokens em `localStorage`, protegido por uma CSP restrita. Cookies `HttpOnly` seriam mais fortes contra XSS.
 - A chave do celular fica no armazenamento seguro do sistema, mas é usada pelo app; não é uma chave presa ao hardware.
 - Os avisos com o app fechado dependem do Firebase e só existem no Android.

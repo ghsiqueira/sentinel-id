@@ -40,11 +40,15 @@ func New(cfg config.Config, db *pgxpool.Pool, rdb *redis.Client) (*gin.Engine, e
 	if err != nil {
 		return nil, err
 	}
+	passkeys, err := services.NewWebAuthn(cfg.IssuerURL)
+	if err != nil {
+		return nil, err
+	}
 	repo := repositories.New(db)
 	c := &controllers.Controller{Issuer: cfg.IssuerURL, Service: &services.Service{
 		Repo: repo, Tokens: tokens, Box: box, Limiter: &ratelimit.Limiter{RDB: rdb}, GeoIP: cfg.GeoIPEnabled,
 		Mailer: &mail.Mailer{URL: cfg.BrevoURL, APIKey: cfg.BrevoAPIKey, From: cfg.MailFrom}, WebURL: cfg.IssuerURL,
-		Push: sender,
+		Push: sender, WebAuthn: passkeys,
 	}}
 
 	r := gin.New()
@@ -89,6 +93,8 @@ func New(cfg config.Config, db *pgxpool.Pool, rdb *redis.Client) (*gin.Engine, e
 	auth.POST("/qr/init", c.StartQR)
 	auth.POST("/prompt/init", c.StartPrompt)
 	auth.POST("/passwordless/poll", c.Poll)
+	auth.POST("/passkey/init", c.StartPasskeyLogin)
+	auth.POST("/passkey/login", c.PasskeyLogin)
 
 	users := api.Group("/users", requireAuth)
 	users.GET("/me", c.Me)
@@ -99,6 +105,10 @@ func New(cfg config.Config, db *pgxpool.Pool, rdb *redis.Client) (*gin.Engine, e
 	users.POST("/mfa/setup", c.SetupMFA)
 	users.POST("/mfa/enable", c.EnableMFA)
 	users.POST("/mfa/disable", c.DisableMFA)
+	users.GET("/passkeys", c.ListPasskeys)
+	users.POST("/passkeys/init", c.StartPasskey)
+	users.POST("/passkeys", c.AddPasskey)
+	users.DELETE("/passkeys/:id", c.RemovePasskey)
 	users.PUT("/trusted-device", c.TrustDevice)
 	users.DELETE("/trusted-device", c.RemoveTrustedDevice)
 	users.PUT("/trusted-device/push-token", c.SetPushToken)
