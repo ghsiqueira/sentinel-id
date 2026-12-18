@@ -39,6 +39,18 @@ func (r *OAuthRepository) AppByClientID(ctx context.Context, clientID string) (*
 	return &app, nil
 }
 
+func (r *OAuthRepository) AppByID(ctx context.Context, id uuid.UUID) (*models.Application, error) {
+	rows, err := r.DB.Query(ctx, `SELECT `+appColumns+` FROM applications WHERE id = $1`, id)
+	if err != nil {
+		return nil, err
+	}
+	app, err := pgx.CollectOneRow(rows, pgx.RowToStructByPos[models.Application])
+	if err != nil {
+		return nil, translate(err)
+	}
+	return &app, nil
+}
+
 func (r *OAuthRepository) DeleteApp(ctx context.Context, id, ownerID uuid.UUID) error {
 	return affected(r.DB.Exec(ctx, `DELETE FROM applications WHERE id = $1 AND owner_id = $2`, id, ownerID))
 }

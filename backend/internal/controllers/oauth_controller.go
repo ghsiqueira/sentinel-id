@@ -169,3 +169,76 @@ func (c *Controller) Discovery(ctx *gin.Context) {
 }
 
 func (c *Controller) JWKS(ctx *gin.Context) { ctx.JSON(http.StatusOK, c.Service.Tokens.JWKS()) }
+
+// @Summary  Saber se a conta pode cadastrar aplicações (só o dono do Sentinel)
+// @Tags     applications
+// @Security Bearer
+// @Success  200 {object} map[string]bool
+// @Router   /applications/access [get]
+func (c *Controller) AppAccess(ctx *gin.Context) {
+	ok, err := c.Service.CanManageApps(ctx.Request.Context(), userID(ctx))
+	respond(ctx, http.StatusOK, gin.H{"can_manage": ok}, err)
+}
+
+// @Summary  Pedir para conectar um projeto (o dono aprova em approve_url)
+// @Tags     connect
+// @Param    body body services.AppInput true "O projeto"
+// @Success  201 {object} services.ConnectStart
+// @Router   /connect [post]
+func (c *Controller) StartConnect(ctx *gin.Context) {
+	var in services.AppInput
+	if !bind(ctx, &in) {
+		return
+	}
+	out, err := c.Service.StartConnect(ctx.Request.Context(), in, client(ctx))
+	respond(ctx, http.StatusCreated, out, err)
+}
+
+type ConnectPoll struct {
+	Request string `json:"request" binding:"required,max=100"`
+}
+
+// @Summary  Buscar a chave depois da aprovação (entregue uma vez só)
+// @Tags     connect
+// @Param    body body ConnectPoll true "Token do pedido"
+// @Success  200 {object} services.ConnectResult
+// @Router   /connect/poll [post]
+func (c *Controller) PollConnect(ctx *gin.Context) {
+	var in ConnectPoll
+	if !bind(ctx, &in) {
+		return
+	}
+	out, err := c.Service.PollConnect(ctx.Request.Context(), in.Request)
+	respond(ctx, http.StatusOK, out, err)
+}
+
+// @Summary  Ver o pedido de conexão
+// @Tags     connect
+// @Security Bearer
+// @Param    code path string true "Código"
+// @Success  200 {object} services.ConnectInfo
+// @Router   /connect/{code} [get]
+func (c *Controller) ConnectInfo(ctx *gin.Context) {
+	out, err := c.Service.ConnectInfo(ctx.Request.Context(), ctx.Param("code"), userID(ctx))
+	respond(ctx, http.StatusOK, out, err)
+}
+
+type ConnectDecision struct {
+	Approved bool `json:"approved"`
+}
+
+// @Summary  Aprovar ou recusar o pedido de conexão
+// @Tags     connect
+// @Security Bearer
+// @Param    code path string true "Código"
+// @Param    body body ConnectDecision true "Decisão"
+// @Success  204
+// @Router   /connect/{code} [post]
+func (c *Controller) DecideConnect(ctx *gin.Context) {
+	var in ConnectDecision
+	if !bind(ctx, &in) {
+		return
+	}
+	respond(ctx, http.StatusNoContent, nil,
+		c.Service.DecideConnect(ctx.Request.Context(), ctx.Param("code"), in.Approved, userID(ctx), client(ctx)))
+}

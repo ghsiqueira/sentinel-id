@@ -462,7 +462,7 @@ func TestMigraBancoAntigo(t *testing.T) {
 	e := setup(t)
 	ctx := context.Background()
 	_, err := e.db.Exec(ctx, `
-		DROP TABLE passkeys, passkey_ceremonies, password_resets, authorization_codes, applications, recovery_codes, login_requests, trusted_devices, sessions, audit_logs, users, schema_migrations;
+		DROP TABLE connect_requests, passkeys, passkey_ceremonies, password_resets, authorization_codes, applications, recovery_codes, login_requests, trusted_devices, sessions, audit_logs, users, schema_migrations;
 		CREATE TABLE users (id UUID PRIMARY KEY DEFAULT gen_random_uuid(), full_name VARCHAR(255) NOT NULL, email VARCHAR(255) UNIQUE NOT NULL,
 			cpf VARCHAR(14) UNIQUE NOT NULL, password_hash VARCHAR(255) NOT NULL, mfa_enabled BOOLEAN DEFAULT FALSE, role VARCHAR(50) DEFAULT 'user',
 			trusted_device_id VARCHAR(255), created_at TIMESTAMPTZ DEFAULT NOW(), updated_at TIMESTAMPTZ DEFAULT NOW());
@@ -481,4 +481,60 @@ func TestMigraBancoAntigo(t *testing.T) {
 		t.Fatal(err)
 	}
 	e.login("antigo@test.com")
+}
+
+func TestConectarAppComUmClique(t *testing.T) {
+	e := setup(t)
+	_, owner, _ := e.user(0)
+	_, other, _ := e.user(1)
+	e.want(201, "POST", "/api/applications", owner, body{"name": "Cofrin", "redirect_uris": []string{"https://cofrin.test/cb"}})
+	// Quem não é o dono não cadastra nem aprova nada.
+	if out := e.want(200, "GET", "/api/applications/access", other, nil); out["can_manage"] != false {
+		t.Fatal("outra pessoa pode cadastrar aplicações")
+	}
+	e.want(403, "POST", "/api/applications", other, body{"name": "X", "redirect_uris": []string{"https://x.test/cb"}})
+
+	e.want(400, "POST", "/api/connect", "", body{"name": "Mau", "redirect_uris": []string{"javascript:alert(1)"}})
+	start := e.want(201, "POST", "/api/connect", "", body{"name": "Base", "description": "Painel", "redirect_uris": []string{"https://base.test/cb"}, "confidential": true})
+	code, request := start["code"].(string), start["request"].(string)
+	if !strings.HasSuffix(start["approve_url"].(string), "/connect?code="+code) {
+		t.Fatal(start["approve_url"])
+	}
+	if out := e.want(200, "POST", "/api/connect/poll", "", body{"request": request}); out["status"] != "pending" {
+		t.Fatal(out)
+	}
+	e.want(403, "GET", "/api/connect/"+code, other, nil)
+	e.want(403, "POST", "/api/connect/"+code, other, body{"approved": true})
+	e.want(401, "POST", "/api/connect/"+code, "", body{"approved": true})
+	info := e.want(200, "GET", "/api/connect/"+code, owner, nil)
+	if info["name"] != "Base" || info["redirect_hosts"].([]any)[0] != "base.test" {
+		t.Fatal(info)
+	}
+	e.want(204, "POST", "/api/connect/"+code, owner, body{"approved": true})
+	e.want(404, "POST", "/api/connect/"+code, owner, body{"approved": true}) // não cria duas
+	e.want(404, "POST", "/api/connect/poll", "", body{"request": "chute"})
+
+	got := e.want(200, "POST", "/api/connect/poll", "", body{"request": request})
+	if got["status"] != "approved" || got["client_secret"] == nil || !strings.HasPrefix(got["client_id"].(string), "sid_") {
+		t.Fatal(got)
+	}
+	e.want(404, "POST", "/api/connect/poll", "", body{"request": request}) // a chave sai uma vez só
+
+	// A aplicação fica no nome do dono, e o segredo entregue é o que vale no login.
+	var n int
+	e.db.QueryRow(context.Background(), `SELECT count(*) FROM applications WHERE client_id = $1 AND client_secret_hash = $2`,
+		got["client_id"], security.Hash(got["client_secret"].(string))).Scan(&n)
+	var mine int
+	e.db.QueryRow(context.Background(), `SELECT count(*) FROM applications a JOIN users u ON u.id = a.owner_id WHERE u.email = 'user0@test.com'`).Scan(&mine)
+	if mine != 2 {
+		t.Fatal("aplicações do dono:", mine)
+	}
+	if n != 1 {
+		t.Fatal("o segredo entregue não é o guardado")
+	}
+
+	// Recusado: o projeto fica sabendo e nada é criado.
+	denied := e.want(201, "POST", "/api/connect", "", body{"name": "Outro", "redirect_uris": []string{"https://o.test/cb"}})
+	e.want(204, "POST", "/api/connect/"+denied["code"].(string), owner, body{"approved": false})
+	e.want(403, "POST", "/api/connect/poll", "", body{"request": denied["request"]})
 }

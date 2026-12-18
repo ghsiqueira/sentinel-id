@@ -19,6 +19,7 @@ type Repositories struct {
 	Audit          *AuditRepository
 	LoginRequests  *LoginRequestRepository
 	OAuth          *OAuthRepository
+	Connect        *ConnectRepository
 	PasswordResets *PasswordResetRepository
 	Passkeys       *PasskeyRepository
 }
@@ -26,7 +27,7 @@ type Repositories struct {
 func New(db *pgxpool.Pool) *Repositories {
 	return &Repositories{
 		Users: &UserRepository{db}, Sessions: &SessionRepository{db}, Audit: &AuditRepository{db},
-		LoginRequests: &LoginRequestRepository{db}, OAuth: &OAuthRepository{db}, PasswordResets: &PasswordResetRepository{db},
+		LoginRequests: &LoginRequestRepository{db}, OAuth: &OAuthRepository{db}, Connect: &ConnectRepository{db}, PasswordResets: &PasswordResetRepository{db},
 		Passkeys: &PasskeyRepository{db},
 	}
 }

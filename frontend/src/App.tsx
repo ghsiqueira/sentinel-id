@@ -9,6 +9,7 @@ import AuditLogs from './pages/AuditLogs';
 import Security from './pages/Security';
 import Applications from './pages/Applications';
 import Authorize from './pages/Authorize';
+import Connect from './pages/Connect';
 import RequireAuth from './components/RequireAuth';
 import Layout from './components/Layout';
 
@@ -23,6 +24,7 @@ export default function App() {
         <Route path="/reset-password" element={<ResetPassword />} />
         <Route element={<RequireAuth />}>
           <Route path="/oauth/authorize" element={<Authorize />} />
+          <Route path="/connect" element={<Connect />} />
           <Route element={<Layout />}>
             <Route path="/dashboard" element={<Dashboard />} />
             <Route path="/audit-logs" element={<AuditLogs />} />

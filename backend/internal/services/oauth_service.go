@@ -40,11 +40,21 @@ func validRedirect(raw string) bool {
 	return u.Scheme == "https" || (u.Scheme == "http" && local)
 }
 
-func (s *Service) CreateApp(ctx context.Context, ownerID uuid.UUID, in AppInput, c Client) (*AppWithSecret, error) {
-	for _, uri := range in.RedirectURIs {
+func checkRedirects(uris []string) error {
+	for _, uri := range uris {
 		if !validRedirect(uri) {
-			return nil, fail(http.StatusBadRequest, "invalid_redirect_uri", "URI de retorno inválida: use https:// (ou http:// só para localhost), sem #")
+			return fail(http.StatusBadRequest, "invalid_redirect_uri", "URI de retorno inválida: use https:// (ou http:// só para localhost), sem #")
 		}
+	}
+	return nil
+}
+
+func (s *Service) CreateApp(ctx context.Context, ownerID uuid.UUID, in AppInput, c Client) (*AppWithSecret, error) {
+	if err := s.requireOwner(ctx, ownerID); err != nil {
+		return nil, err
+	}
+	if err := checkRedirects(in.RedirectURIs); err != nil {
+		return nil, err
 	}
 	app := &AppWithSecret{Application: models.Application{
 		ID: uuid.New(), OwnerID: ownerID, Name: strings.TrimSpace(in.Name), Description: strings.TrimSpace(in.Description),

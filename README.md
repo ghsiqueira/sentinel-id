@@ -97,9 +97,18 @@ Os testes de integração do backend rodam quando `TEST_DATABASE_URL` e `TEST_RE
 
 ## Integrar um sistema
 
-1. Crie a aplicação em **Aplicações** e guarde o `client_id` e o `client_secret`.
+1. Conecte o sistema com um clique (abaixo) e guarde o `client_id` e o `client_secret` que ele recebe.
 2. Aponte sua biblioteca OpenID Connect para `http://localhost:3000` (discovery automático).
 3. Use `response_type=code`, PKCE `S256` e os escopos `openid profile email`.
+
+Só o dono do Sentinel (quem já tem aplicações) conecta aplicações. A tela **Aplicações** mostra as conectadas, troca o segredo e exclui.
+
+### Conectar com um clique
+Em vez de copiar a chave, o projeto pode pedir sozinho:
+
+1. `POST /api/connect` com `name`, `description`, `redirect_uris` e `confidential`. A resposta traz `request` (guarde, é secreto), `approve_url` e `interval`.
+2. O projeto mostra o `approve_url`. O dono abre, confere o endereço e aprova (o pedido vence em 10 minutos).
+3. O projeto chama `POST /api/connect/poll` com `{"request": ...}` a cada `interval` segundos até receber `client_id` e `client_secret`. A chave sai uma vez só; recusado dá 403.
 
 ## Decisões de segurança
 
