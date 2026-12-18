@@ -122,6 +122,13 @@ func New(cfg config.Config, db *pgxpool.Pool, rdb *redis.Client) (*gin.Engine, e
 	apps.POST("", c.CreateApp)
 	apps.DELETE("/:id", c.DeleteApp)
 	apps.POST("/:id/rotate-secret", c.RotateAppSecret)
+	apps.GET("/access", c.AppAccess)
+
+	// Conectar com um clique: o projeto pede e busca a chave; o dono vê e decide logado.
+	api.POST("/connect", c.StartConnect)
+	api.POST("/connect/poll", c.PollConnect)
+	api.GET("/connect/:code", requireAuth, c.ConnectInfo)
+	api.POST("/connect/:code", requireAuth, c.DecideConnect)
 
 	api.GET("/oauth/authorize", c.AuthorizeInfo)
 	api.POST("/oauth/authorize", requireAuth, c.Authorize)

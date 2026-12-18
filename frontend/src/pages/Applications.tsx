@@ -19,11 +19,15 @@ export default function Applications() {
   const [form, setForm] = useState(empty);
   const [secret, setSecret] = useState<{ app: string; value: string } | null>(null);
   const [error, setError] = useState('');
+  const [canManage, setCanManage] = useState(true);
 
   const load = useCallback(() => {
     api.get<Application[]>('/applications').then(({ data }) => setApps(data)).catch((err) => setError(errorMessage(err)));
   }, []);
   useEffect(load, [load]);
+  useEffect(() => {
+    api.get<{ can_manage: boolean }>('/applications/access').then(({ data }) => setCanManage(data.can_manage)).catch(() => {});
+  }, []);
 
   async function run(action: () => Promise<void>) {
     setError('');
@@ -90,7 +94,15 @@ export default function Applications() {
         </ul>
       </Card>
 
+      {!canManage && (
+        <Alert>Só o dono do Sentinel ID cadastra aplicações. Você continua entrando nos apps normalmente.</Alert>
+      )}
+      {canManage && (
       <Card title="Nova aplicação" icon={Plus}>
+        <p className="px-6 pt-6 text-sm text-slate-400 max-w-xl">
+          Dica: projeto novo pode se conectar sozinho. Ele pede em <code className="text-slate-200">POST /api/connect</code>,
+          você aprova no link que ele mostrar e ele recebe a chave, sem copiar nada.
+        </p>
         <form onSubmit={handleCreate} className="p-6 space-y-4 max-w-xl">
           <Field label="Nome" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} maxLength={100} required />
           <Field label="Descrição (opcional)" value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} maxLength={500} />
@@ -102,6 +114,7 @@ export default function Applications() {
           <Button type="submit"><Plus size={16} /> Criar aplicação</Button>
         </form>
       </Card>
+      )}
     </div>
   );
 }
