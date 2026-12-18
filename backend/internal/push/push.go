@@ -23,7 +23,8 @@ const scope = "https://www.googleapis.com/auth/firebase.messaging"
 // ErrUnregistered indica que o app foi desinstalado ou saiu da conta.
 var ErrUnregistered = errors.New("aparelho não recebe mais avisos")
 
-type Message struct{ Token, Title, Body string }
+// Message é um aviso. Sem canal, é um pedido de login (canal login_requests, um substitui o outro).
+type Message struct{ Token, Title, Body, Channel string }
 
 type Sender struct {
 	sendURL, tokenURL, email string
@@ -99,13 +100,16 @@ func (s *Sender) Send(ctx context.Context, m Message, ttl time.Duration) error {
 	if err != nil {
 		return err
 	}
+	// O canal é criado pelo app; a tag faz um pedido de login novo substituir o anterior.
+	android := map[string]string{"channel_id": "login_requests", "tag": "login"}
+	if m.Channel != "" {
+		android = map[string]string{"channel_id": m.Channel}
+	}
 	payload, err := json.Marshal(map[string]any{"message": map[string]any{
 		"token":        m.Token,
 		"notification": map[string]string{"title": m.Title, "body": m.Body},
 		"android": map[string]any{
-			"priority": "HIGH", "ttl": fmt.Sprintf("%ds", int(ttl.Seconds())),
-			// O canal é criado pelo app; a tag faz um pedido novo substituir o aviso anterior.
-			"notification": map[string]string{"channel_id": "login_requests", "tag": "login"},
+			"priority": "HIGH", "ttl": fmt.Sprintf("%ds", int(ttl.Seconds())), "notification": android,
 		},
 	}})
 	if err != nil {
