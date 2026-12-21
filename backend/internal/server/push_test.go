@@ -1,6 +1,7 @@
 package server
 
 import (
+	"bytes"
 	"context"
 	"crypto/ed25519"
 	"crypto/rand"
@@ -137,4 +138,44 @@ func TestAvisoNoCelular(t *testing.T) {
 	if n := e.fcm.logins.Load(); n != 1 {
 		t.Errorf("%d logins no Google, esperado 1", n)
 	}
+}
+
+func TestAvisoDeApp(t *testing.T) {
+	e := setup(t)
+	_, owner, _ := e.user(0)
+	_, other, _ := e.user(1)
+	app := e.want(201, "POST", "/api/applications", owner, body{"name": "Base", "redirect_uris": []string{"https://base.test/cb"}, "confidential": true})
+	id, secret := app["client_id"].(string), app["client_secret"].(string)
+	notify := func(status int, id, secret string, in body) {
+		t.Helper()
+		payload, _ := json.Marshal(in)
+		req := httptest.NewRequest("POST", "/api/notify", bytes.NewReader(payload))
+		req.SetBasicAuth(id, secret)
+		if code, raw := e.raw(req); code != status {
+			t.Fatalf("status %d, esperado %d: %s", code, status, raw)
+		}
+	}
+	notice := body{"title": "Cofrin não respondeu", "body": "Tentei às 7h30 e às 7h35."}
+
+	notify(401, id, "errado", notice)
+	notify(401, "nao-existe", secret, notice)
+	notify(400, id, secret, body{"title": "  "})
+	notify(409, id, secret, notice) // o dono ainda não tem celular que recebe avisos
+	e.wantPush(false)
+
+	key := e.trust(owner)
+	sig := ed25519.Sign(key, services.PushTokenMessage("aparelho-1"))
+	e.want(204, "PUT", "/api/users/trusted-device/push-token", owner, body{"token": "aparelho-1", "signature": base64.StdEncoding.EncodeToString(sig)})
+	notify(204, id, secret, notice)
+	m := e.wantPush(true)
+	n, android := m["notification"].(body), m["android"].(body)
+	if m["token"] != "aparelho-1" || n["title"] != "Cofrin não respondeu" || android["notification"].(body)["channel_id"] != "notices" {
+		t.Errorf("aviso errado: %v", m)
+	}
+	if _, replaces := android["notification"].(body)["tag"]; replaces {
+		t.Error("aviso de app não deve substituir o anterior")
+	}
+
+	// Outra pessoa não consegue criar app para avisar o dono.
+	e.want(403, "POST", "/api/applications", other, body{"name": "Spam", "redirect_uris": []string{"https://x.test/cb"}, "confidential": true})
 }

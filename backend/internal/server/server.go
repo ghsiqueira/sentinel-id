@@ -127,6 +127,7 @@ func New(cfg config.Config, db *pgxpool.Pool, rdb *redis.Client) (*gin.Engine, e
 	// Conectar com um clique: o projeto pede e busca a chave; o dono vê e decide logado.
 	api.POST("/connect", c.StartConnect)
 	api.POST("/connect/poll", c.PollConnect)
+	api.POST("/notify", c.Notify)
 	api.GET("/connect/:code", requireAuth, c.ConnectInfo)
 	api.POST("/connect/:code", requireAuth, c.DecideConnect)
 

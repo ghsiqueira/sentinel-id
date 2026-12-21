@@ -242,3 +242,23 @@ func (c *Controller) DecideConnect(ctx *gin.Context) {
 	respond(ctx, http.StatusNoContent, nil,
 		c.Service.DecideConnect(ctx.Request.Context(), ctx.Param("code"), in.Approved, userID(ctx), client(ctx)))
 }
+
+type Notice struct {
+	Title string `json:"title" binding:"required,max=400"`
+	Body  string `json:"body" binding:"max=1500"`
+}
+
+// @Summary  Mandar um aviso ao celular do dono do app
+// @Description A aplicação se identifica com client_id e client_secret (HTTP Basic). Chega no Sentinel Guard.
+// @Tags     connect
+// @Param    body body Notice true "Aviso"
+// @Success  204
+// @Router   /notify [post]
+func (c *Controller) Notify(ctx *gin.Context) {
+	var in Notice
+	if !bind(ctx, &in) {
+		return
+	}
+	id, secret, _ := ctx.Request.BasicAuth()
+	respond(ctx, http.StatusNoContent, nil, c.Service.Notify(ctx.Request.Context(), id, secret, in.Title, in.Body))
+}

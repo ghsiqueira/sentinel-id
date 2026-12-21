@@ -110,6 +110,11 @@ Em vez de copiar a chave, o projeto pode pedir sozinho:
 2. O projeto mostra o `approve_url`. O dono abre, confere o endereço e aprova (o pedido vence em 10 minutos).
 3. O projeto chama `POST /api/connect/poll` com `{"request": ...}` a cada `interval` segundos até receber `client_id` e `client_secret`. A chave sai uma vez só; recusado dá 403.
 
+### Mandar aviso ao celular
+Um app conectado (com servidor) manda um aviso ao **Sentinel Guard** do dono dele:
+`POST /api/notify` com HTTP Basic (`client_id:client_secret`) e `{"title": "...", "body": "..."}`. Responde 204;
+409 se o celular ainda não recebe avisos. Até 60 por hora por app. Só chega ao dono do app.
+
 ## Decisões de segurança
 
 - **Senhas** com Argon2id; **refresh tokens**, códigos e segredos de aplicação só em hash; **segredo TOTP** cifrado com AES-GCM.
