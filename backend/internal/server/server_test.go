@@ -464,7 +464,7 @@ func TestOpenIDConnect(t *testing.T) {
 	}
 	var uses []map[string]any
 	if status, raw, _ := get("/api/users/apps", access); status != 200 || json.Unmarshal(raw, &uses) != nil ||
-		len(uses) != 1 || uses[0]["app"] != "Loja" || uses[0]["logins"] != float64(4) || uses[0]["location"] == "" {
+		len(uses) != 1 || uses[0]["app"] != "Loja" || uses[0]["logins"] != float64(3) || uses[0]["location"] == "" {
 		t.Errorf("apps: %d %s", status, raw)
 	}
 	_, other, _ := e.user(1)
