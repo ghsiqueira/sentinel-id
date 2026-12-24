@@ -13,6 +13,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"sentinel-id/internal/services"
+	"strings"
 	"sync"
 	"sync/atomic"
 	"testing"
@@ -178,4 +179,33 @@ func TestAvisoDeApp(t *testing.T) {
 
 	// Outra pessoa não consegue criar app para avisar o dono.
 	e.want(403, "POST", "/api/applications", other, body{"name": "Spam", "redirect_uris": []string{"https://x.test/cb"}, "confidential": true})
+}
+
+func TestAvisoDeNovoAcesso(t *testing.T) {
+	e := setup(t)
+	email, access, _ := e.user(0) // o primeiro login: sem com o que comparar, não avisa
+	key := e.trust(access)
+	sig := ed25519.Sign(key, services.PushTokenMessage("aparelho-1"))
+	e.want(204, "PUT", "/api/users/trusted-device/push-token", access, body{"token": "aparelho-1", "signature": base64.StdEncoding.EncodeToString(sig)})
+	loginFrom := func(ua string) {
+		t.Helper()
+		payload, _ := json.Marshal(body{"email": email, "password": password})
+		req := httptest.NewRequest("POST", "/api/auth/login", bytes.NewReader(payload))
+		req.Header.Set("Content-Type", "application/json")
+		req.Header.Set("User-Agent", ua)
+		if code, raw := e.raw(req); code != 200 {
+			t.Fatalf("login: %d %s", code, raw)
+		}
+	}
+	e.login(email) // o mesmo aparelho de sempre
+	e.wantPush(false)
+
+	loginFrom("Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/120.0.0.0 Safari/537.36")
+	m := e.wantPush(true)
+	notice := m["notification"].(body)
+	if notice["title"] != "Novo acesso à sua conta" || !strings.Contains(notice["body"].(string), "Chrome no Windows") {
+		t.Errorf("aviso: %v", m)
+	}
+	loginFrom("Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/131.0.1.2 Safari/537.36") // só atualizou o navegador
+	e.wantPush(false)
 }

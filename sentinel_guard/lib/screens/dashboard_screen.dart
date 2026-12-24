@@ -11,6 +11,7 @@ import '../services/api_service.dart';
 import '../services/device_key.dart';
 import '../services/push.dart';
 import '../widgets/common.dart';
+import '../widgets/update_card.dart';
 import 'qr_scanner_screen.dart';
 
 class DashboardScreen extends StatefulWidget {
@@ -282,6 +283,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
       body: ListView(
         padding: const EdgeInsets.all(24),
         children: [
+          const UpdateCard(),
           _statusCard(),
           const SizedBox(height: 16),
           if (_profile != null)

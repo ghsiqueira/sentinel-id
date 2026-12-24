@@ -22,13 +22,14 @@ type Repositories struct {
 	Connect        *ConnectRepository
 	PasswordResets *PasswordResetRepository
 	Passkeys       *PasskeyRepository
+	Guard          *GuardRepository
 }
 
 func New(db *pgxpool.Pool) *Repositories {
 	return &Repositories{
 		Users: &UserRepository{db}, Sessions: &SessionRepository{db}, Audit: &AuditRepository{db},
 		LoginRequests: &LoginRequestRepository{db}, OAuth: &OAuthRepository{db}, Connect: &ConnectRepository{db}, PasswordResets: &PasswordResetRepository{db},
-		Passkeys: &PasskeyRepository{db},
+		Passkeys: &PasskeyRepository{db}, Guard: &GuardRepository{db},
 	}
 }
 
