@@ -4,6 +4,7 @@ import (
 	"errors"
 	"log"
 	"net/http"
+	"sentinel-id/internal/alerts"
 	"sentinel-id/internal/services"
 
 	"github.com/gin-gonic/gin"
@@ -51,5 +52,6 @@ func respond(ctx *gin.Context, status int, body any, err error) {
 		return
 	}
 	log.Printf("%s %s: %v", ctx.Request.Method, ctx.FullPath(), err)
+	alerts.Report(err.Error(), ctx.Request.Method+" "+ctx.FullPath())
 	ctx.JSON(http.StatusInternalServerError, ErrorResponse{"internal", "Erro interno"})
 }

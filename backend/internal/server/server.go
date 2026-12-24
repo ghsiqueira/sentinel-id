@@ -2,7 +2,9 @@
 package server
 
 import (
+	"fmt"
 	"net/http"
+	"sentinel-id/internal/alerts"
 	"sentinel-id/internal/config"
 	"sentinel-id/internal/controllers"
 	"sentinel-id/internal/mail"
@@ -52,7 +54,10 @@ func New(cfg config.Config, db *pgxpool.Pool, rdb *redis.Client) (*gin.Engine, e
 	}}
 
 	r := gin.New()
-	r.Use(gin.Logger(), gin.Recovery())
+	r.Use(gin.Logger(), gin.CustomRecovery(func(ctx *gin.Context, problem any) {
+		alerts.Report(fmt.Sprintf("panic: %v", problem), ctx.Request.Method+" "+ctx.FullPath())
+		ctx.AbortWithStatus(http.StatusInternalServerError)
+	}))
 	// X-Forwarded-For é sempre ignorado: o cliente consegue forjá-lo.
 	r.TrustedPlatform = cfg.ClientIPHeader
 	if err := r.SetTrustedProxies(nil); err != nil {
