@@ -66,10 +66,11 @@ class _UpdateCardState extends State<UpdateCard> {
           '/guard/${release['code']}/apk',
           file.path,
           onReceiveProgress: (n, _) {
-            if (mounted)
+            if (mounted) {
               setState(
                 () => _done = (n / release['size']).clamp(0, 1).toDouble(),
               );
+            }
           },
         );
         if (!await good()) {
@@ -81,8 +82,9 @@ class _UpdateCardState extends State<UpdateCard> {
         file.path,
         type: 'application/vnd.android.package-archive',
       );
-      if (opened.type != ResultType.done)
+      if (opened.type != ResultType.done) {
         _problem = 'Permita que o Sentinel Guard instale apps e toque de novo.';
+      }
     } catch (_) {
       _problem = 'Não consegui baixar agora. Tente de novo em instantes.';
     }
