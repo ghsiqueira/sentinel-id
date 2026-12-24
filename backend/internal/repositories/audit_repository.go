@@ -49,3 +49,15 @@ func (r *AuditRepository) AppUses(ctx context.Context, userID uuid.UUID) ([]mode
 	}
 	return pgx.CollectRows(rows, pgx.RowToStructByPos[models.AppUse])
 }
+
+// KnownLogin diz se a conta já entrou deste aparelho e deste lugar nos últimos 180 dias.
+// baseline é falso enquanto não há nenhum login com aparelho anotado (conta nova, ou logo depois de ligar o aviso):
+// sem com o que comparar, não avisa.
+func (r *AuditRepository) KnownLogin(ctx context.Context, userID uuid.UUID, device, location string) (known, baseline bool, err error) {
+	err = r.DB.QueryRow(ctx, `SELECT
+		COALESCE(BOOL_OR(details->>'device' = $2 AND details->>'location' = $3), false),
+		COUNT(*) FILTER (WHERE details ? 'device') > 0
+		FROM audit_logs WHERE user_id = $1 AND action LIKE 'LOGIN%SUCCESS' AND created_at > NOW() - INTERVAL '180 days'`,
+		userID, device, location).Scan(&known, &baseline)
+	return known, baseline, err
+}

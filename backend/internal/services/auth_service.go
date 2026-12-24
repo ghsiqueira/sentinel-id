@@ -3,6 +3,7 @@ package services
 import (
 	"context"
 	"errors"
+	"log"
 	"net/http"
 	"regexp"
 	"sentinel-id/internal/models"
@@ -112,7 +113,15 @@ func (s *Service) startSession(ctx context.Context, userID uuid.UUID, action str
 	if err := s.Repo.Sessions.Create(ctx, session, security.Hash(refresh)); err != nil {
 		return nil, err
 	}
-	s.audit(ctx, userID, action, c, nil)
+	device := deviceKey(c.UserAgent)
+	known, baseline, err := s.Repo.Audit.KnownLogin(ctx, userID, device, session.Location)
+	if err != nil {
+		log.Printf("histórico de logins: %v", err)
+	}
+	s.audit(ctx, userID, action, c, map[string]string{"device": device, "location": session.Location})
+	if err == nil && baseline && !known && !approvedByPhone(action) {
+		go s.warnNewLogin(context.WithoutCancel(ctx), userID, c.UserAgent, session.Location)
+	}
 	return s.pair(userID, session.ID, refresh)
 }
 
