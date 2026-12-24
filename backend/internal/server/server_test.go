@@ -454,6 +454,38 @@ func TestOpenIDConnect(t *testing.T) {
 		t.Error(out)
 	}
 
+	// Meus dados: em quais apps entrou e o pacote para baixar, só da própria pessoa.
+	get := func(path, token string) (int, []byte, http.Header) {
+		req := httptest.NewRequest("GET", path, nil)
+		req.Header.Set("Authorization", "Bearer "+token)
+		rec := httptest.NewRecorder()
+		e.h.ServeHTTP(rec, req)
+		return rec.Code, rec.Body.Bytes(), rec.Header()
+	}
+	var uses []map[string]any
+	if status, raw, _ := get("/api/users/apps", access); status != 200 || json.Unmarshal(raw, &uses) != nil ||
+		len(uses) != 1 || uses[0]["app"] != "Loja" || uses[0]["logins"] != float64(3) || uses[0]["location"] == "" {
+		t.Errorf("apps: %d %s", status, raw)
+	}
+	_, other, _ := e.user(1)
+	if _, raw, _ := get("/api/users/apps", other); string(raw) != "[]" {
+		t.Errorf("apps de outra pessoa: %s", raw)
+	}
+	status, raw, header := get("/api/users/export", access)
+	var data map[string]any
+	if status != 200 || json.Unmarshal(raw, &data) != nil || !strings.Contains(header.Get("Content-Disposition"), "attachment") {
+		t.Fatalf("export: %d %s", status, raw)
+	}
+	if data["profile"].(map[string]any)["email"] != "user0@test.com" || len(data["apps"].([]any)) != 1 ||
+		len(data["history"].([]any)) < 5 || len(data["applications_you_own"].([]any)) != 1 {
+		t.Errorf("export incompleto: %s", raw)
+	}
+	for _, secret := range []string{"argon2", "password_hash", "PasswordHash", "TOTPSecret", secret} {
+		if strings.Contains(string(raw), secret) {
+			t.Errorf("export vazou %q", secret)
+		}
+	}
+
 	e.want(204, "POST", "/api/users/revoke-all", access, nil)
 	e.want(401, "GET", "/api/oauth/userinfo", oauth, nil)
 }

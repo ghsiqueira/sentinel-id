@@ -8,6 +8,7 @@ import Dashboard from './pages/Dashboard';
 import AuditLogs from './pages/AuditLogs';
 import Security from './pages/Security';
 import Applications from './pages/Applications';
+import MyData from './pages/MyData';
 import Authorize from './pages/Authorize';
 import Connect from './pages/Connect';
 import RequireAuth from './components/RequireAuth';
@@ -30,6 +31,7 @@ export default function App() {
             <Route path="/audit-logs" element={<AuditLogs />} />
             <Route path="/security" element={<Security />} />
             <Route path="/applications" element={<Applications />} />
+            <Route path="/my-data" element={<MyData />} />
           </Route>
         </Route>
         <Route path="*" element={<Navigate to="/dashboard" replace />} />

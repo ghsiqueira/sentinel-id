@@ -74,3 +74,10 @@ func (r *SessionRepository) ListByUser(ctx context.Context, userID uuid.UUID) ([
 	}
 	return pgx.CollectRows(rows, pgx.RowToStructByPos[models.Session])
 }
+
+// Location é de onde a sessão entrou; vazio se ela não existe mais.
+func (r *SessionRepository) Location(ctx context.Context, id uuid.UUID) string {
+	var location string
+	_ = r.DB.QueryRow(ctx, `SELECT location FROM sessions WHERE id = $1`, id).Scan(&location)
+	return location
+}
