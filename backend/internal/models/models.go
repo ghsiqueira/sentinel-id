@@ -78,3 +78,12 @@ type AppUse struct {
 	UserAgent string    `json:"user_agent"`
 	IPAddress string    `json:"ip_address"`
 }
+
+// GuardRelease é uma versão do app Sentinel Guard para baixar pelo próprio app.
+type GuardRelease struct {
+	Code    int    `json:"code"`
+	Version string `json:"version"`
+	Notes   string `json:"notes"`
+	SHA256  string `json:"sha256"`
+	Size    int    `json:"size"`
+}

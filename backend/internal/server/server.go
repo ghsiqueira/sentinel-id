@@ -138,6 +138,9 @@ func New(cfg config.Config, db *pgxpool.Pool, rdb *redis.Client) (*gin.Engine, e
 	api.GET("/connect/:code", requireAuth, c.ConnectInfo)
 	api.POST("/connect/:code", requireAuth, c.DecideConnect)
 
+	api.GET("/guard/latest", requireAuth, c.GuardLatest)
+	api.GET("/guard/:code/apk", requireAuth, c.GuardAPK)
+
 	api.GET("/oauth/authorize", c.AuthorizeInfo)
 	api.POST("/oauth/authorize", requireAuth, c.Authorize)
 	api.POST("/oauth/token", c.Token)

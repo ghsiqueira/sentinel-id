@@ -14,6 +14,8 @@ import (
 	"os"
 	"sentinel-id/internal/config"
 	"sentinel-id/internal/database"
+	"sentinel-id/internal/models"
+	"sentinel-id/internal/repositories"
 	"sentinel-id/internal/security"
 	"sentinel-id/internal/services"
 	"strings"
@@ -569,4 +571,29 @@ func TestConectarAppComUmClique(t *testing.T) {
 	denied := e.want(201, "POST", "/api/connect", "", body{"name": "Outro", "redirect_uris": []string{"https://o.test/cb"}})
 	e.want(204, "POST", "/api/connect/"+denied["code"].(string), owner, body{"approved": false})
 	e.want(403, "POST", "/api/connect/poll", "", body{"request": denied["request"]})
+}
+
+func TestGuardSeAtualizaPeloApp(t *testing.T) {
+	e := setup(t)
+	_, access, _ := e.user(0)
+	e.want(401, "GET", "/api/guard/latest", "", nil)
+	if code, _ := e.call("GET", "/api/guard/latest", access, nil); code != 204 {
+		t.Fatalf("sem versão: %d", code)
+	}
+	repo := &repositories.GuardRepository{DB: e.db}
+	ctx := context.Background()
+	for _, code := range []int{5, 6} {
+		if err := repo.Publish(ctx, models.GuardRelease{Code: code, Version: "1.5.0", Notes: "Novidades", SHA256: "abc", Size: 3}, []byte("apk")); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if out := e.want(200, "GET", "/api/guard/latest", access, nil); out["code"] != float64(6) || out["sha256"] != "abc" || out["apk"] != nil {
+		t.Errorf("latest: %v", out)
+	}
+	req := httptest.NewRequest("GET", "/api/guard/6/apk", nil)
+	req.Header.Set("Authorization", "Bearer "+access)
+	if code, raw := e.raw(req); code != 200 || string(raw) != "apk" {
+		t.Errorf("apk: %d %q", code, raw)
+	}
+	e.want(404, "GET", "/api/guard/5/apk", access, nil) // a antiga sai quando a nova entra
 }

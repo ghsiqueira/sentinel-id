@@ -1,7 +1,10 @@
 package controllers
 
 import (
+	"errors"
 	"net/http"
+	"sentinel-id/internal/repositories"
+	"strconv"
 	"time"
 
 	"github.com/gin-gonic/gin"
@@ -259,4 +262,41 @@ func (c *Controller) ApproveLogin(ctx *gin.Context) {
 // @Router   /users/login-requests/{id}/reject [post]
 func (c *Controller) RejectLogin(ctx *gin.Context) {
 	respond(ctx, http.StatusNoContent, nil, c.Service.Reject(ctx.Request.Context(), ctx.Param("id"), userID(ctx), client(ctx)))
+}
+
+// @Summary  A versão mais nova do Sentinel Guard (204 se ainda não tem)
+// @Tags     guard
+// @Security Bearer
+// @Success  200 {object} models.GuardRelease
+// @Router   /guard/latest [get]
+func (c *Controller) GuardLatest(ctx *gin.Context) {
+	release, err := c.Service.Repo.Guard.Latest(ctx.Request.Context())
+	if errors.Is(err, repositories.ErrNotFound) {
+		ctx.Status(http.StatusNoContent)
+		return
+	}
+	respond(ctx, http.StatusOK, release, err)
+}
+
+// @Summary  Baixar o APK de uma versão do Sentinel Guard
+// @Tags     guard
+// @Security Bearer
+// @Param    code path int true "O número da versão"
+// @Router   /guard/{code}/apk [get]
+func (c *Controller) GuardAPK(ctx *gin.Context) {
+	code, err := strconv.Atoi(ctx.Param("code"))
+	if err != nil {
+		ctx.Status(http.StatusNotFound)
+		return
+	}
+	apk, err := c.Service.Repo.Guard.APK(ctx.Request.Context(), code)
+	if errors.Is(err, repositories.ErrNotFound) {
+		ctx.JSON(http.StatusNotFound, ErrorResponse{"not_found", "Essa versão não está mais disponível"})
+		return
+	}
+	if err != nil {
+		respond(ctx, 0, nil, err)
+		return
+	}
+	ctx.Data(http.StatusOK, "application/vnd.android.package-archive", apk)
 }
