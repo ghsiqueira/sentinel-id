@@ -91,6 +91,30 @@ func (c *Controller) RevokeAll(ctx *gin.Context) {
 	respond(ctx, http.StatusNoContent, nil, c.Service.RevokeAll(ctx.Request.Context(), userID(ctx), client(ctx)))
 }
 
+// @Summary  Em quais apps você entrou com o Sentinel, quando e de onde
+// @Tags     users
+// @Security Bearer
+// @Success  200 {array} models.AppUse
+// @Router   /users/apps [get]
+func (c *Controller) MyApps(ctx *gin.Context) {
+	uses, err := c.Service.MyApps(ctx.Request.Context(), userID(ctx))
+	respond(ctx, http.StatusOK, uses, err)
+}
+
+// @Summary  Baixar tudo que o Sentinel guarda sobre você (sem senhas nem segredos)
+// @Tags     users
+// @Security Bearer
+// @Success  200 {object} services.MyData
+// @Router   /users/export [get]
+func (c *Controller) Export(ctx *gin.Context) {
+	data, err := c.Service.Export(ctx.Request.Context(), userID(ctx))
+	if err == nil {
+		ctx.Header("Content-Disposition", `attachment; filename="sentinel-meus-dados.json"`)
+		ctx.Header("Cache-Control", "no-store")
+	}
+	respond(ctx, http.StatusOK, data, err)
+}
+
 // @Summary  Histórico de segurança (últimos 50 eventos)
 // @Tags     users
 // @Security Bearer

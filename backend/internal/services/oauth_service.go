@@ -182,7 +182,8 @@ func (s *Service) Authorize(ctx context.Context, in AuthorizeInput, approved boo
 	if err != nil {
 		return "", err
 	}
-	s.audit(ctx, userID, "APP_AUTHORIZED", c, map[string]string{"app": app.Name})
+	s.audit(ctx, userID, "APP_AUTHORIZED", c, map[string]string{
+		"app": app.Name, "app_id": app.ID.String(), "location": s.Repo.Sessions.Location(ctx, sessionID)})
 	query.Set("code", code)
 	target.RawQuery = query.Encode()
 	return target.String(), nil

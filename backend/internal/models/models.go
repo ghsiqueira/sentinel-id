@@ -67,3 +67,14 @@ type LoginRequest struct {
 	Location   string     `json:"location"`
 	ExpiresAt  time.Time  `json:"expires_at"`
 }
+
+// AppUse resume as entradas de alguém num app pelo "Entrar com Sentinel ID".
+type AppUse struct {
+	App       string    `json:"app"`
+	Logins    int       `json:"logins"`
+	FirstAt   time.Time `json:"first_at"`
+	LastAt    time.Time `json:"last_at"`
+	Location  string    `json:"location"`
+	UserAgent string    `json:"user_agent"`
+	IPAddress string    `json:"ip_address"`
+}

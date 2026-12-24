@@ -1,5 +1,5 @@
 import { NavLink, Outlet, useNavigate } from 'react-router-dom';
-import { AppWindow, History, Laptop, Lock, LogOut } from 'lucide-react';
+import { AppWindow, FileUser, History, Laptop, Lock, LogOut } from 'lucide-react';
 import { logout } from '../services/api';
 import { Button } from './ui';
 
@@ -7,6 +7,7 @@ const links = [
   { to: '/dashboard', label: 'Dispositivos', icon: Laptop },
   { to: '/security', label: 'Segurança', icon: Lock },
   { to: '/audit-logs', label: 'Histórico', icon: History },
+  { to: '/my-data', label: 'Meus dados', icon: FileUser },
   { to: '/applications', label: 'Aplicações', icon: AppWindow },
 ];
 

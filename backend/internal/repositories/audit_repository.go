@@ -18,11 +18,34 @@ func (r *AuditRepository) Create(ctx context.Context, l models.AuditLog) error {
 }
 
 func (r *AuditRepository) ListByUser(ctx context.Context, userID uuid.UUID) ([]models.AuditLog, error) {
+	return r.list(ctx, userID, 50)
+}
+
+// AllByUser é o histórico inteiro, para a pessoa baixar os próprios dados.
+func (r *AuditRepository) AllByUser(ctx context.Context, userID uuid.UUID) ([]models.AuditLog, error) {
+	return r.list(ctx, userID, 100000)
+}
+
+func (r *AuditRepository) list(ctx context.Context, userID uuid.UUID, limit int) ([]models.AuditLog, error) {
 	rows, err := r.DB.Query(ctx, `SELECT id, user_id, action, COALESCE(ip_address, ''), COALESCE(user_agent, ''),
 		COALESCE(details::text, '{}'), created_at
-		FROM audit_logs WHERE user_id = $1 ORDER BY created_at DESC LIMIT 50`, userID)
+		FROM audit_logs WHERE user_id = $1 ORDER BY created_at DESC LIMIT $2`, userID, limit)
 	if err != nil {
 		return nil, err
 	}
 	return pgx.CollectRows(rows, pgx.RowToStructByPos[models.AuditLog])
+}
+
+// AppUses agrupa os logins em apps (APP_AUTHORIZED) por app, com o último lugar e aparelho.
+func (r *AuditRepository) AppUses(ctx context.Context, userID uuid.UUID) ([]models.AppUse, error) {
+	rows, err := r.DB.Query(ctx, `SELECT details->>'app', COUNT(*), MIN(created_at), MAX(created_at),
+		COALESCE((ARRAY_AGG(details->>'location' ORDER BY created_at DESC))[1], ''),
+		COALESCE((ARRAY_AGG(user_agent ORDER BY created_at DESC))[1], ''),
+		COALESCE((ARRAY_AGG(ip_address ORDER BY created_at DESC))[1], '')
+		FROM audit_logs WHERE user_id = $1 AND action = 'APP_AUTHORIZED' AND details->>'app' IS NOT NULL
+		GROUP BY details->>'app' ORDER BY MAX(created_at) DESC`, userID)
+	if err != nil {
+		return nil, err
+	}
+	return pgx.CollectRows(rows, pgx.RowToStructByPos[models.AppUse])
 }
