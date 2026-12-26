@@ -14,6 +14,7 @@ Provedor de identidade com login sem senha: o celular assina a aprovação de ca
 - **Passkeys**, com a digital, o rosto ou o PIN do aparelho, sem digitar nem o e-mail.
 - **Senha + TOTP**, com códigos de recuperação, e nova senha por link no e-mail (via Brevo).
 - **Sessões revogáveis na hora**, uma a uma ou todas de uma vez (*kill switch*).
+- **Apps conectados**: veja em quais sites e apps você entrou e desconecte pelo site ou pelo celular. O aviso segue o OpenID Connect Back-Channel Logout: um `logout_token` assinado chega em `backchannel-logout`, ao lado do endereço de retorno do app (`/api/auth/callback` → `/api/auth/backchannel-logout`).
 - **Provedor OpenID Connect**: authorization code com PKCE, ID tokens ES256, discovery e JWKS.
 - **Histórico de segurança** de tudo o que acontece na conta.
 

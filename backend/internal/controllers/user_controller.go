@@ -104,6 +104,17 @@ func (c *Controller) MyApps(ctx *gin.Context) {
 	respond(ctx, http.StatusOK, uses, err)
 }
 
+// @Summary  Desconectar de um app: ele encerra as suas sessões
+// @Tags     users
+// @Security Bearer
+// @Param    id path string true "ID da aplicação"
+// @Success  204
+// @Failure  404,502 {object} ErrorResponse
+// @Router   /users/apps/{id} [delete]
+func (c *Controller) DisconnectApp(ctx *gin.Context) {
+	respond(ctx, http.StatusNoContent, nil, c.Service.DisconnectApp(ctx.Request.Context(), ctx.Param("id"), userID(ctx), client(ctx)))
+}
+
 // @Summary  Baixar tudo que o Sentinel guarda sobre você (sem senhas nem segredos)
 // @Tags     users
 // @Security Bearer

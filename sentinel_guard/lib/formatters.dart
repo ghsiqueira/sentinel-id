@@ -60,6 +60,7 @@ const _actions = {
   'APP_DELETED': 'Aplicação excluída',
   'APP_SECRET_ROTATED': 'Segredo de aplicação trocado',
   'APP_AUTHORIZED': 'Acesso concedido a uma aplicação',
+  'APP_DISCONNECTED': 'App desconectado',
 };
 
 String describeAction(String action) => _actions[action] ?? action;

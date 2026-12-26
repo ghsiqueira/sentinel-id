@@ -42,6 +42,7 @@ const labels: Record<string, string> = {
   APP_DELETED: 'Aplicação excluída',
   APP_SECRET_ROTATED: 'Segredo de aplicação trocado',
   APP_AUTHORIZED: 'Acesso concedido a uma aplicação',
+  APP_DISCONNECTED: 'App desconectado',
 };
 
 const isAlert = (action: string) => /FAILED|REJECTED|REUSED|KILL_SWITCH|DISABLED/.test(action);

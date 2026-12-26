@@ -52,6 +52,19 @@ definitions:
     required:
     - code
     type: object
+  controllers.ConnectDecision:
+    properties:
+      approved:
+        type: boolean
+    type: object
+  controllers.ConnectPoll:
+    properties:
+      request:
+        maxLength: 100
+        type: string
+    required:
+    - request
+    type: object
   controllers.DisableMFAInput:
     properties:
       code:
@@ -100,6 +113,17 @@ definitions:
     required:
     - code
     - mfa_token
+    type: object
+  controllers.Notice:
+    properties:
+      body:
+        maxLength: 1500
+        type: string
+      title:
+        maxLength: 400
+        type: string
+    required:
+    - title
     type: object
   controllers.PasskeyLoginInput:
     properties:
@@ -212,6 +236,31 @@ definitions:
     - password
     - public_key
     type: object
+  models.AppUse:
+    properties:
+      app:
+        type: string
+      app_id:
+        description: vazio se a aplicação já foi excluída
+        type: string
+      connected:
+        description: entrou e não foi desconectada pelo Sentinel depois disso
+        type: boolean
+      first_at:
+        type: string
+      ip_address:
+        type: string
+      last_at:
+        type: string
+      location:
+        type: string
+      logins:
+        type: integer
+      url:
+        type: string
+      user_agent:
+        type: string
+    type: object
   models.Application:
     properties:
       client_id:
@@ -248,6 +297,19 @@ definitions:
       user_id:
         type: string
     type: object
+  models.GuardRelease:
+    properties:
+      code:
+        type: integer
+      notes:
+        type: string
+      sha256:
+        type: string
+      size:
+        type: integer
+      version:
+        type: string
+    type: object
   models.LoginRequest:
     properties:
       challenge:
@@ -276,6 +338,25 @@ definitions:
       last_used_at:
         type: string
       name:
+        type: string
+    type: object
+  models.Session:
+    properties:
+      createdAt:
+        type: string
+      deviceInfo:
+        type: string
+      expiresAt:
+        type: string
+      id:
+        type: string
+      ipaddress:
+        type: string
+      lastUsedAt:
+        type: string
+      location:
+        type: string
+      userID:
         type: string
     type: object
   models.TrustedDevice:
@@ -330,6 +411,42 @@ definitions:
           type: string
         type: array
     type: object
+  services.ConnectInfo:
+    properties:
+      description:
+        type: string
+      name:
+        type: string
+      redirect_hosts:
+        items:
+          type: string
+        type: array
+      status:
+        type: string
+    type: object
+  services.ConnectResult:
+    properties:
+      client_id:
+        type: string
+      client_secret:
+        type: string
+      status:
+        type: string
+    type: object
+  services.ConnectStart:
+    properties:
+      approve_url:
+        type: string
+      code:
+        type: string
+      expires_in:
+        type: integer
+      interval:
+        type: integer
+      request:
+        description: 'guarde: é com ele que a chave é buscada'
+        type: string
+    type: object
   services.Consent:
     properties:
       description:
@@ -362,6 +479,35 @@ definitions:
         type: string
       secret:
         type: string
+    type: object
+  services.MyData:
+    properties:
+      applications_you_own:
+        items:
+          additionalProperties: {}
+          type: object
+        type: array
+      apps:
+        items:
+          $ref: '#/definitions/models.AppUse'
+        type: array
+      exported_at:
+        type: string
+      history:
+        items:
+          $ref: '#/definitions/models.AuditLog'
+        type: array
+      passkeys:
+        items:
+          $ref: '#/definitions/models.Passkey'
+        type: array
+      profile:
+        additionalProperties: {}
+        type: object
+      sessions:
+        items:
+          $ref: '#/definitions/models.Session'
+        type: array
     type: object
   services.OAuthTokens:
     properties:
@@ -504,6 +650,20 @@ paths:
       security:
       - Bearer: []
       summary: Gerar novo client_secret
+      tags:
+      - applications
+  /applications/access:
+    get:
+      responses:
+        "200":
+          description: OK
+          schema:
+            additionalProperties:
+              type: boolean
+            type: object
+      security:
+      - Bearer: []
+      summary: Saber se a conta pode cadastrar aplicações (só o dono do Sentinel)
       tags:
       - applications
   /auth/login:
@@ -753,6 +913,122 @@ paths:
       summary: Registrar novo usuário
       tags:
       - auth
+  /connect:
+    post:
+      parameters:
+      - description: O projeto
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/services.AppInput'
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/services.ConnectStart'
+      summary: Pedir para conectar um projeto (o dono aprova em approve_url)
+      tags:
+      - connect
+  /connect/{code}:
+    get:
+      parameters:
+      - description: Código
+        in: path
+        name: code
+        required: true
+        type: string
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/services.ConnectInfo'
+      security:
+      - Bearer: []
+      summary: Ver o pedido de conexão
+      tags:
+      - connect
+    post:
+      parameters:
+      - description: Código
+        in: path
+        name: code
+        required: true
+        type: string
+      - description: Decisão
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/controllers.ConnectDecision'
+      responses:
+        "204":
+          description: No Content
+      security:
+      - Bearer: []
+      summary: Aprovar ou recusar o pedido de conexão
+      tags:
+      - connect
+  /connect/poll:
+    post:
+      parameters:
+      - description: Token do pedido
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/controllers.ConnectPoll'
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/services.ConnectResult'
+      summary: Buscar a chave depois da aprovação (entregue uma vez só)
+      tags:
+      - connect
+  /guard/{code}/apk:
+    get:
+      parameters:
+      - description: O número da versão
+        in: path
+        name: code
+        required: true
+        type: integer
+      responses: {}
+      security:
+      - Bearer: []
+      summary: Baixar o APK de uma versão do Sentinel Guard
+      tags:
+      - guard
+  /guard/latest:
+    get:
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/models.GuardRelease'
+      security:
+      - Bearer: []
+      summary: A versão mais nova do Sentinel Guard (204 se ainda não tem)
+      tags:
+      - guard
+  /notify:
+    post:
+      description: A aplicação se identifica com client_id e client_secret (HTTP Basic).
+        Chega no Sentinel Guard.
+      parameters:
+      - description: Aviso
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/controllers.Notice'
+      responses:
+        "204":
+          description: No Content
+      summary: Mandar um aviso ao celular do dono do app
+      tags:
+      - connect
   /oauth/authorize:
     get:
       parameters:
@@ -849,6 +1125,44 @@ paths:
       summary: Dados do usuário, conforme os escopos consentidos
       tags:
       - oauth
+  /users/apps:
+    get:
+      responses:
+        "200":
+          description: OK
+          schema:
+            items:
+              $ref: '#/definitions/models.AppUse'
+            type: array
+      security:
+      - Bearer: []
+      summary: Em quais apps você entrou com o Sentinel, quando e de onde
+      tags:
+      - users
+  /users/apps/{id}:
+    delete:
+      parameters:
+      - description: ID da aplicação
+        in: path
+        name: id
+        required: true
+        type: string
+      responses:
+        "204":
+          description: No Content
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/controllers.ErrorResponse'
+        "502":
+          description: Bad Gateway
+          schema:
+            $ref: '#/definitions/controllers.ErrorResponse'
+      security:
+      - Bearer: []
+      summary: 'Desconectar de um app: ele encerra as suas sessões'
+      tags:
+      - users
   /users/audit-logs:
     get:
       responses:
@@ -861,6 +1175,18 @@ paths:
       security:
       - Bearer: []
       summary: Histórico de segurança (últimos 50 eventos)
+      tags:
+      - users
+  /users/export:
+    get:
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/services.MyData'
+      security:
+      - Bearer: []
+      summary: Baixar tudo que o Sentinel guarda sobre você (sem senhas nem segredos)
       tags:
       - users
   /users/login-requests/{id}:

@@ -108,6 +108,7 @@ func New(cfg config.Config, db *pgxpool.Pool, rdb *redis.Client) (*gin.Engine, e
 	users.POST("/revoke-all", c.RevokeAll)
 	users.GET("/audit-logs", c.AuditLogs)
 	users.GET("/apps", c.MyApps)
+	users.DELETE("/apps/:id", c.DisconnectApp)
 	users.GET("/export", c.Export)
 	users.POST("/mfa/setup", c.SetupMFA)
 	users.POST("/mfa/enable", c.EnableMFA)

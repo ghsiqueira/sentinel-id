@@ -69,6 +69,30 @@ const docTemplate = `{
                 }
             }
         },
+        "/applications/access": {
+            "get": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "tags": [
+                    "applications"
+                ],
+                "summary": "Saber se a conta pode cadastrar aplicações (só o dono do Sentinel)",
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "boolean"
+                            }
+                        }
+                    }
+                }
+            }
+        },
         "/applications/{id}": {
             "delete": {
                 "security": [
@@ -516,6 +540,193 @@ const docTemplate = `{
                 }
             }
         },
+        "/connect": {
+            "post": {
+                "tags": [
+                    "connect"
+                ],
+                "summary": "Pedir para conectar um projeto (o dono aprova em approve_url)",
+                "parameters": [
+                    {
+                        "description": "O projeto",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/services.AppInput"
+                        }
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "Created",
+                        "schema": {
+                            "$ref": "#/definitions/services.ConnectStart"
+                        }
+                    }
+                }
+            }
+        },
+        "/connect/poll": {
+            "post": {
+                "tags": [
+                    "connect"
+                ],
+                "summary": "Buscar a chave depois da aprovação (entregue uma vez só)",
+                "parameters": [
+                    {
+                        "description": "Token do pedido",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/controllers.ConnectPoll"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/services.ConnectResult"
+                        }
+                    }
+                }
+            }
+        },
+        "/connect/{code}": {
+            "get": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "tags": [
+                    "connect"
+                ],
+                "summary": "Ver o pedido de conexão",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Código",
+                        "name": "code",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/services.ConnectInfo"
+                        }
+                    }
+                }
+            },
+            "post": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "tags": [
+                    "connect"
+                ],
+                "summary": "Aprovar ou recusar o pedido de conexão",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Código",
+                        "name": "code",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "Decisão",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/controllers.ConnectDecision"
+                        }
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "No Content"
+                    }
+                }
+            }
+        },
+        "/guard/latest": {
+            "get": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "tags": [
+                    "guard"
+                ],
+                "summary": "A versão mais nova do Sentinel Guard (204 se ainda não tem)",
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/models.GuardRelease"
+                        }
+                    }
+                }
+            }
+        },
+        "/guard/{code}/apk": {
+            "get": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "tags": [
+                    "guard"
+                ],
+                "summary": "Baixar o APK de uma versão do Sentinel Guard",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "O número da versão",
+                        "name": "code",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {}
+            }
+        },
+        "/notify": {
+            "post": {
+                "description": "A aplicação se identifica com client_id e client_secret (HTTP Basic). Chega no Sentinel Guard.",
+                "tags": [
+                    "connect"
+                ],
+                "summary": "Mandar um aviso ao celular do dono do app",
+                "parameters": [
+                    {
+                        "description": "Aviso",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/controllers.Notice"
+                        }
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "No Content"
+                    }
+                }
+            }
+        },
         "/oauth/authorize": {
             "get": {
                 "tags": [
@@ -666,6 +877,69 @@ const docTemplate = `{
                 }
             }
         },
+        "/users/apps": {
+            "get": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "tags": [
+                    "users"
+                ],
+                "summary": "Em quais apps você entrou com o Sentinel, quando e de onde",
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "type": "array",
+                            "items": {
+                                "$ref": "#/definitions/models.AppUse"
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/users/apps/{id}": {
+            "delete": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "tags": [
+                    "users"
+                ],
+                "summary": "Desconectar de um app: ele encerra as suas sessões",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "ID da aplicação",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "No Content"
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "$ref": "#/definitions/controllers.ErrorResponse"
+                        }
+                    },
+                    "502": {
+                        "description": "Bad Gateway",
+                        "schema": {
+                            "$ref": "#/definitions/controllers.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
         "/users/audit-logs": {
             "get": {
                 "security": [
@@ -685,6 +959,27 @@ const docTemplate = `{
                             "items": {
                                 "$ref": "#/definitions/models.AuditLog"
                             }
+                        }
+                    }
+                }
+            }
+        },
+        "/users/export": {
+            "get": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "tags": [
+                    "users"
+                ],
+                "summary": "Baixar tudo que o Sentinel guarda sobre você (sem senhas nem segredos)",
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/services.MyData"
                         }
                     }
                 }
@@ -1307,6 +1602,26 @@ const docTemplate = `{
                 }
             }
         },
+        "controllers.ConnectDecision": {
+            "type": "object",
+            "properties": {
+                "approved": {
+                    "type": "boolean"
+                }
+            }
+        },
+        "controllers.ConnectPoll": {
+            "type": "object",
+            "required": [
+                "request"
+            ],
+            "properties": {
+                "request": {
+                    "type": "string",
+                    "maxLength": 100
+                }
+            }
+        },
         "controllers.DisableMFAInput": {
             "type": "object",
             "required": [
@@ -1376,6 +1691,22 @@ const docTemplate = `{
                 },
                 "mfa_token": {
                     "type": "string"
+                }
+            }
+        },
+        "controllers.Notice": {
+            "type": "object",
+            "required": [
+                "title"
+            ],
+            "properties": {
+                "body": {
+                    "type": "string",
+                    "maxLength": 1500
+                },
+                "title": {
+                    "type": "string",
+                    "maxLength": 400
                 }
             }
         },
@@ -1543,6 +1874,43 @@ const docTemplate = `{
                 }
             }
         },
+        "models.AppUse": {
+            "type": "object",
+            "properties": {
+                "app": {
+                    "type": "string"
+                },
+                "app_id": {
+                    "description": "vazio se a aplicação já foi excluída",
+                    "type": "string"
+                },
+                "connected": {
+                    "description": "entrou e não foi desconectada pelo Sentinel depois disso",
+                    "type": "boolean"
+                },
+                "first_at": {
+                    "type": "string"
+                },
+                "ip_address": {
+                    "type": "string"
+                },
+                "last_at": {
+                    "type": "string"
+                },
+                "location": {
+                    "type": "string"
+                },
+                "logins": {
+                    "type": "integer"
+                },
+                "url": {
+                    "type": "string"
+                },
+                "user_agent": {
+                    "type": "string"
+                }
+            }
+        },
         "models.Application": {
             "type": "object",
             "properties": {
@@ -1598,6 +1966,26 @@ const docTemplate = `{
                 }
             }
         },
+        "models.GuardRelease": {
+            "type": "object",
+            "properties": {
+                "code": {
+                    "type": "integer"
+                },
+                "notes": {
+                    "type": "string"
+                },
+                "sha256": {
+                    "type": "string"
+                },
+                "size": {
+                    "type": "integer"
+                },
+                "version": {
+                    "type": "string"
+                }
+            }
+        },
         "models.LoginRequest": {
             "type": "object",
             "properties": {
@@ -1640,6 +2028,35 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "name": {
+                    "type": "string"
+                }
+            }
+        },
+        "models.Session": {
+            "type": "object",
+            "properties": {
+                "createdAt": {
+                    "type": "string"
+                },
+                "deviceInfo": {
+                    "type": "string"
+                },
+                "expiresAt": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "ipaddress": {
+                    "type": "string"
+                },
+                "lastUsedAt": {
+                    "type": "string"
+                },
+                "location": {
+                    "type": "string"
+                },
+                "userID": {
                     "type": "string"
                 }
             }
@@ -1721,6 +2138,61 @@ const docTemplate = `{
                 }
             }
         },
+        "services.ConnectInfo": {
+            "type": "object",
+            "properties": {
+                "description": {
+                    "type": "string"
+                },
+                "name": {
+                    "type": "string"
+                },
+                "redirect_hosts": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "status": {
+                    "type": "string"
+                }
+            }
+        },
+        "services.ConnectResult": {
+            "type": "object",
+            "properties": {
+                "client_id": {
+                    "type": "string"
+                },
+                "client_secret": {
+                    "type": "string"
+                },
+                "status": {
+                    "type": "string"
+                }
+            }
+        },
+        "services.ConnectStart": {
+            "type": "object",
+            "properties": {
+                "approve_url": {
+                    "type": "string"
+                },
+                "code": {
+                    "type": "string"
+                },
+                "expires_in": {
+                    "type": "integer"
+                },
+                "interval": {
+                    "type": "integer"
+                },
+                "request": {
+                    "description": "guarde: é com ele que a chave é buscada",
+                    "type": "string"
+                }
+            }
+        },
         "services.Consent": {
             "type": "object",
             "properties": {
@@ -1769,6 +2241,49 @@ const docTemplate = `{
                 },
                 "secret": {
                     "type": "string"
+                }
+            }
+        },
+        "services.MyData": {
+            "type": "object",
+            "properties": {
+                "applications_you_own": {
+                    "type": "array",
+                    "items": {
+                        "type": "object",
+                        "additionalProperties": {}
+                    }
+                },
+                "apps": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/models.AppUse"
+                    }
+                },
+                "exported_at": {
+                    "type": "string"
+                },
+                "history": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/models.AuditLog"
+                    }
+                },
+                "passkeys": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/models.Passkey"
+                    }
+                },
+                "profile": {
+                    "type": "object",
+                    "additionalProperties": {}
+                },
+                "sessions": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/models.Session"
+                    }
                 }
             }
         },

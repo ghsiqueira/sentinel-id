@@ -165,6 +165,7 @@ func (c *Controller) Discovery(ctx *gin.Context) {
 		"token_endpoint_auth_methods_supported": []string{"client_secret_basic", "client_secret_post", "none"},
 		"code_challenge_methods_supported":      []string{"S256"},
 		"claims_supported":                      []string{"sub", "name", "email"},
+		"backchannel_logout_supported":          true,
 	})
 }
 

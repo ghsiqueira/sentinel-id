@@ -11,6 +11,7 @@ import Applications from './pages/Applications';
 import MyData from './pages/MyData';
 import Authorize from './pages/Authorize';
 import Connect from './pages/Connect';
+import ConnectedApps from './pages/ConnectedApps';
 import RequireAuth from './components/RequireAuth';
 import Layout from './components/Layout';
 
@@ -31,6 +32,7 @@ export default function App() {
             <Route path="/audit-logs" element={<AuditLogs />} />
             <Route path="/security" element={<Security />} />
             <Route path="/applications" element={<Applications />} />
+            <Route path="/apps" element={<ConnectedApps />} />
             <Route path="/my-data" element={<MyData />} />
           </Route>
         </Route>

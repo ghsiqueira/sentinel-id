@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 import 'screens/audit_logs_screen.dart';
+import 'screens/connected_apps_screen.dart';
 import 'screens/dashboard_screen.dart';
 import 'screens/forgot_password_screen.dart';
 import 'screens/login_screen.dart';
@@ -42,6 +43,7 @@ class SentinelApp extends StatelessWidget {
         '/dashboard': (context) => const DashboardScreen(),
         '/audit-logs': (context) => const AuditLogsScreen(),
         '/sessions': (context) => const SessionsScreen(),
+        '/apps': (context) => const ConnectedAppsScreen(),
       },
     );
   }
