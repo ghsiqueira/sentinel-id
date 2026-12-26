@@ -9,15 +9,6 @@ import (
 	"github.com/google/uuid"
 )
 
-// MyApps diz em quais apps a pessoa entrou com o Sentinel, quando e de onde.
-func (s *Service) MyApps(ctx context.Context, userID uuid.UUID) ([]models.AppUse, error) {
-	uses, err := s.Repo.Audit.AppUses(ctx, userID)
-	if uses == nil {
-		uses = []models.AppUse{}
-	}
-	return uses, err
-}
-
 // MyData é tudo que o Sentinel guarda sobre a pessoa, sem senhas nem segredos.
 type MyData struct {
 	ExportedAt   time.Time         `json:"exported_at"`

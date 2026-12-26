@@ -70,13 +70,18 @@ type LoginRequest struct {
 
 // AppUse resume as entradas de alguém num app pelo "Entrar com Sentinel ID".
 type AppUse struct {
-	App       string    `json:"app"`
-	Logins    int       `json:"logins"`
-	FirstAt   time.Time `json:"first_at"`
-	LastAt    time.Time `json:"last_at"`
-	Location  string    `json:"location"`
-	UserAgent string    `json:"user_agent"`
-	IPAddress string    `json:"ip_address"`
+	AppID        string    `json:"app_id"` // vazio se a aplicação já foi excluída
+	App          string    `json:"app"`
+	Logins       int       `json:"logins"`
+	FirstAt      time.Time `json:"first_at"`
+	LastAt       time.Time `json:"last_at"`
+	Location     string    `json:"location"`
+	UserAgent    string    `json:"user_agent"`
+	IPAddress    string    `json:"ip_address"`
+	Connected    bool      `json:"connected"` // entrou e não foi desconectada pelo Sentinel depois disso
+	ClientID     string    `json:"-"`
+	RedirectURIs []string  `json:"-"`
+	URL          string    `json:"url" db:"-"`
 }
 
 // GuardRelease é uma versão do app Sentinel Guard para baixar pelo próprio app.

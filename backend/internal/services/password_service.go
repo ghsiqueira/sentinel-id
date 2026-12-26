@@ -87,5 +87,6 @@ func (s *Service) ResetPassword(ctx context.Context, token, password string, c C
 		return orNotFound(err, fail(http.StatusBadRequest, "invalid_reset_token", "Link inválido ou expirado. Peça um novo"))
 	}
 	s.audit(ctx, userID, "PASSWORD_RESET", c, nil)
+	s.disconnectAll(ctx, userID, c)
 	return nil
 }

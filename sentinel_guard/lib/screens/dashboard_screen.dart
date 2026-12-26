@@ -224,7 +224,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
       context,
       title: 'Zona de perigo',
       message:
-          'Isto vai desconectar você e TODOS os outros dispositivos imediatamente.',
+          'Isto vai desconectar você, TODOS os outros dispositivos e os apps conectados.',
       action: 'DERRUBAR TUDO',
     );
     if (!confirmed) return;
@@ -310,6 +310,11 @@ class _DashboardScreenState extends State<DashboardScreen> {
             label: const Text('Dispositivos conectados'),
           ),
           OutlinedButton.icon(
+            onPressed: () => Navigator.pushNamed(context, '/apps'),
+            icon: const Icon(Icons.apps),
+            label: const Text('Apps conectados'),
+          ),
+          OutlinedButton.icon(
             onPressed: () => Navigator.pushNamed(context, '/audit-logs'),
             icon: const Icon(Icons.history),
             label: const Text('Histórico de segurança'),
@@ -363,7 +368,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
             ),
           ),
           const Text(
-            'Toque para desconectar todos os dispositivos',
+            'Toque para desconectar todos os dispositivos e apps',
             textAlign: TextAlign.center,
           ),
         ],

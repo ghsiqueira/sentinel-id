@@ -175,6 +175,7 @@ func (s *Service) RevokeAll(ctx context.Context, userID uuid.UUID, c Client) err
 		return err
 	}
 	s.audit(ctx, userID, "KILL_SWITCH_ACTIVATED", c, nil)
+	s.disconnectAll(ctx, userID, c)
 	return nil
 }
 

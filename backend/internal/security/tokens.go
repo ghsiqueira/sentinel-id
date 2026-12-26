@@ -20,6 +20,7 @@ import (
 const (
 	AccessTTL = 15 * time.Minute
 	MFATTL    = 5 * time.Minute
+	LogoutTTL = 2 * time.Minute // sobra para o app acordar
 
 	typeAccess = "access"
 	typeMFA    = "mfa"
@@ -106,6 +107,20 @@ func (t *Tokens) ID(userID uuid.UUID, clientID, nonce, name, email string) (stri
 	c := IDClaims{RegisteredClaims: t.registered(userID, AccessTTL), Nonce: nonce, Name: name, Email: email}
 	c.Audience = jwt.ClaimStrings{clientID}
 	return t.signES256(c)
+}
+
+// logoutClaims é o logout token do OpenID Connect Back-Channel Logout: o app encerra as sessões do sub.
+type logoutClaims struct {
+	jwt.RegisteredClaims
+	Events map[string]struct{} `json:"events"`
+}
+
+func (t *Tokens) Logout(userID uuid.UUID, clientID string) (string, error) {
+	c := logoutClaims{t.registered(userID, LogoutTTL), map[string]struct{}{"http://schemas.openid.net/event/backchannel-logout": {}}}
+	c.Audience = jwt.ClaimStrings{clientID}
+	token := jwt.NewWithClaims(jwt.SigningMethodES256, c)
+	token.Header["kid"], token.Header["typ"] = t.kid, "logout+jwt"
+	return token.SignedString(t.key)
 }
 
 func (t *Tokens) parse(raw, typ string) (userID uuid.UUID, c Claims, err error) {

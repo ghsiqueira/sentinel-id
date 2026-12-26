@@ -37,13 +37,25 @@ func (r *AuditRepository) list(ctx context.Context, userID uuid.UUID, limit int)
 }
 
 // AppUses agrupa os logins em apps (APP_AUTHORIZED) por app, com o último lugar e aparelho.
+// Os registros antigos não têm app_id: neles o app é achado pelo nome.
 func (r *AuditRepository) AppUses(ctx context.Context, userID uuid.UUID) ([]models.AppUse, error) {
-	rows, err := r.DB.Query(ctx, `SELECT details->>'app', COUNT(*), MIN(created_at), MAX(created_at),
-		COALESCE((ARRAY_AGG(details->>'location' ORDER BY created_at DESC))[1], ''),
-		COALESCE((ARRAY_AGG(user_agent ORDER BY created_at DESC))[1], ''),
-		COALESCE((ARRAY_AGG(ip_address ORDER BY created_at DESC))[1], '')
-		FROM audit_logs WHERE user_id = $1 AND action = 'APP_AUTHORIZED' AND details->>'app' IS NOT NULL
-		GROUP BY details->>'app' ORDER BY MAX(created_at) DESC`, userID)
+	rows, err := r.DB.Query(ctx, `WITH events AS (
+			SELECT l.action, l.created_at, l.user_agent, l.ip_address, l.details->>'location' AS location, l.details->>'app' AS app,
+				COALESCE(l.details->>'app_id', (SELECT a.id::text FROM applications a
+					WHERE a.name = l.details->>'app' ORDER BY a.created_at DESC LIMIT 1), '') AS app_id
+			FROM audit_logs l WHERE l.user_id = $1 AND l.action IN ('APP_AUTHORIZED', 'APP_DISCONNECTED') AND l.details->>'app' IS NOT NULL
+		), uses AS (
+			SELECT app_id, app, COUNT(*) AS logins, MIN(created_at) AS first_at, MAX(created_at) AS last_at,
+				COALESCE((ARRAY_AGG(location ORDER BY created_at DESC))[1], '') AS location,
+				COALESCE((ARRAY_AGG(user_agent ORDER BY created_at DESC))[1], '') AS user_agent,
+				COALESCE((ARRAY_AGG(ip_address ORDER BY created_at DESC))[1], '') AS ip_address
+			FROM events WHERE action = 'APP_AUTHORIZED' GROUP BY app_id, app
+		)
+		SELECT COALESCE(a.id::text, ''), u.app, u.logins, u.first_at, u.last_at, u.location, u.user_agent, u.ip_address,
+			a.id IS NOT NULL AND NOT EXISTS (SELECT 1 FROM events e
+				WHERE e.action = 'APP_DISCONNECTED' AND e.app_id = u.app_id AND e.created_at > u.last_at),
+			COALESCE(a.client_id, ''), COALESCE(a.redirect_uris, '{}')
+		FROM uses u LEFT JOIN applications a ON a.id::text = u.app_id ORDER BY u.last_at DESC`, userID)
 	if err != nil {
 		return nil, err
 	}

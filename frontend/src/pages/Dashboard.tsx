@@ -50,7 +50,7 @@ export default function Dashboard() {
   }
 
   async function handleRevokeAll() {
-    if (!window.confirm('ALERTA: isso desconectará todos os seus dispositivos, inclusive este. Continuar?')) return;
+    if (!window.confirm('ALERTA: isso desconectará todos os seus dispositivos, inclusive este, e os apps conectados. Continuar?')) return;
     try {
       await api.post('/users/revoke-all');
       session.clear();
@@ -86,7 +86,7 @@ export default function Dashboard() {
               <AlertTriangle className="w-5 h-5 text-red-500" /> Zona de perigo
             </h2>
             <p className="text-slate-400 text-sm mt-1 max-w-sm">
-              Suspeita de invasão? Revogue o acesso de todos os dispositivos imediatamente.
+              Suspeita de invasão? Desconecte todos os dispositivos e apps de uma vez.
             </p>
           </div>
           <Button variant="danger" className="w-full sm:w-auto" onClick={handleRevokeAll}>DERRUBAR TUDO</Button>
