@@ -1,10 +1,11 @@
-/// Mesmas regras do servidor (backend/internal/security/validators.go).
+/// Mesmas regras do servidor (backend/internal/security/validators.go):
+/// letra com acento é letra, não símbolo.
 final passwordRules = <String, bool Function(String)>{
   'Mínimo 8 caracteres': (p) => p.length >= 8,
-  'Letra maiúscula': RegExp('[A-Z]').hasMatch,
-  'Letra minúscula': RegExp('[a-z]').hasMatch,
-  'Número': RegExp('[0-9]').hasMatch,
-  'Símbolo (!@#)': RegExp(r'[^A-Za-z0-9\s]').hasMatch,
+  'Letra maiúscula': RegExp(r'\p{Lu}', unicode: true).hasMatch,
+  'Letra minúscula': RegExp(r'\p{Ll}', unicode: true).hasMatch,
+  'Número': RegExp(r'\p{N}', unicode: true).hasMatch,
+  'Símbolo (!@#)': RegExp(r'[\p{P}\p{S}]', unicode: true).hasMatch,
 };
 
 bool isStrongPassword(String password) =>

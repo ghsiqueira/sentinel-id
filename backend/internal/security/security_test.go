@@ -42,6 +42,10 @@ func TestSenha(t *testing.T) {
 	if IsPasswordStrong("123456") || !IsPasswordStrong("Senha@123") {
 		t.Error("regra de força incorreta")
 	}
+	// Letra com acento é letra, não símbolo (o site e o Guard seguem a mesma regra).
+	if IsPasswordStrong("Coração2026") || !IsPasswordStrong("Coração@2026") || !IsPasswordStrong("Ébano@123") {
+		t.Error("regra de acentos incorreta")
+	}
 }
 
 func TestBoxPrendeOSegredoAoContexto(t *testing.T) {

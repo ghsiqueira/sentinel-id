@@ -20,7 +20,8 @@ export const session = {
 export function safeNext(next: string | null): string {
   if (!next) return '/dashboard';
   const url = new URL(next, 'http://internal.invalid');
-  const internal = next.startsWith('/') && url.origin === 'http://internal.invalid';
+  const internal = next.startsWith('/') && url.origin === 'http://internal.invalid'
+    && !url.pathname.startsWith('//'); // "/..//outro.site" vira "//outro.site"
   return internal ? url.pathname + url.search : '/dashboard';
 }
 

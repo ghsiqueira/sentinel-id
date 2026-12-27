@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { describeDevice } from './device';
+import { isStrongPassword } from './password';
 import { safeNext } from './session';
 
 describe('describeDevice', () => {
@@ -19,7 +20,12 @@ describe('safeNext', () => {
   it('mantém caminhos internos com a query', () => {
     expect(safeNext('/oauth/authorize?client_id=a&state=b')).toBe('/oauth/authorize?client_id=a&state=b');
   });
-  it.each([null, '', 'https://mal.test', '//mal.test/x', '/\\mal.test', 'javascript:alert(1)'])('recusa %s', (next) => {
+  it.each([null, '', 'https://mal.test', '//mal.test/x', '/..//mal.test/x', '/\\mal.test', 'javascript:alert(1)'])('recusa %s', (next) => {
     expect(safeNext(next)).toBe('/dashboard');
   });
+});
+
+describe('isStrongPassword', () => {
+  it.each([['Senha@123', true], ['Ébano@123', true], ['Coração@2026', true], ['Coração2026', false]])(
+    '%s: a mesma resposta do servidor', (password, strong) => expect(isStrongPassword(password)).toBe(strong));
 });

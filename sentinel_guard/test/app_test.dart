@@ -39,6 +39,12 @@ void main() {
     expect(formatCpf('abc'), '');
   });
 
+  test('senha com acento: a mesma resposta do servidor', () {
+    expect(isStrongPassword('Ébano@123'), isTrue);
+    expect(isStrongPassword('Coração@2026'), isTrue);
+    expect(isStrongPassword('Coração2026'), isFalse);
+  });
+
   testWidgets('cadastro só libera o botão com tudo preenchido', (tester) async {
     tester.view.physicalSize = const Size(1080, 2340);
     tester.view.devicePixelRatio = 3;
